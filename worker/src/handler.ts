@@ -2,19 +2,26 @@
 // question, and streams a grounded answer back as server-sent events.
 //
 // The model call is passed in as `answer`, so the request rules can be tested
-// against this real handler without calling Claude.
+// against this real handler without calling a model.
 
 import { agents, findAgent, type Agent } from "../../src/data/agents";
 import { corpus, type Passage } from "../../src/data/profile";
 import { MAX_QUESTION } from "../../src/commands";
-import { API_ROUTES, encodeEvent, type AskEvent, type AskRequest } from "../../src/protocol";
-import { buildIndex, search } from "../../src/retrieval";
+import { API_ROUTES, encodeEvent, NO_MATCH, type AskEvent, type AskRequest } from "../../src/protocol";
+import { buildIndex, retrieve } from "../../src/retrieval";
 
 export interface Env {
-  readonly ANTHROPIC_API_KEY: string;
   /** Comma-separated origins allowed to call the Worker. */
   readonly ALLOWED_ORIGINS: string;
-  readonly MODEL: string;
+  /** Which model answers: "workers-ai" (the default, free tier) or "claude". */
+  readonly PROVIDER: string;
+  /** The Workers AI model id, e.g. @cf/ibm-granite/granite-4.0-h-micro. */
+  readonly AI_MODEL: string;
+  readonly AI: Ai;
+  /** Only for PROVIDER "claude". */
+  readonly CLAUDE_MODEL: string;
+  /** A secret, only for PROVIDER "claude": `bunx wrangler secret put ANTHROPIC_API_KEY`. */
+  readonly ANTHROPIC_API_KEY?: string;
   readonly ASK_LIMIT: RateLimit;
 }
 
@@ -50,13 +57,20 @@ export async function handle(request: Request, env: Env, answer: AnswerFn): Prom
   if (typeof parsed === "string") return text(400, parsed, cors);
 
   const agent = findAgent(parsed.agent ?? "norm") ?? agents[0]!;
-  const passages = search(index, parsed.question, PASSAGES).map((h) => h.doc);
+  const passages = retrieve(index, parsed.question, PASSAGES).map((h) => h.doc);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (e: AskEvent) => controller.enqueue(encoder.encode(encodeEvent(e)));
       send({ type: "sources", ids: passages.map((p) => p.id) });
+      if (passages.length === 0) {
+        // A model given nothing to quote answers from what it already knows.
+        send({ type: "text", text: NO_MATCH });
+        send({ type: "done" });
+        controller.close();
+        return;
+      }
       try {
         for await (const piece of answer({ agent, question: parsed.question, passages }, env, request.signal)) {
           send({ type: "text", text: piece });

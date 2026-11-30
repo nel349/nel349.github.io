@@ -23,6 +23,7 @@ describe("parse", () => {
     expect(parse("open bench")).toEqual({ kind: "open", projectId: "bench" });
     expect(parse("cd Midnight Kicks")).toEqual({ kind: "open", projectId: "kicks" });
     expect(parse("open AFL:")).toEqual({ kind: "open", projectId: "afl" });
+    expect(parse("open midnight-agents")).toEqual({ kind: "open", projectId: "midnight-agents" });
     expect(parse("open nothing-here").kind).toBe("error");
     expect(parse("open").kind).toBe("error");
   });
@@ -46,7 +47,24 @@ describe("parse", () => {
     expect(parse(`ask ${"x".repeat(MAX_QUESTION + 1)}`).kind).toBe("error");
   });
 
-  test("unknown commands say so", () => {
-    expect(parse("sudo rm -rf /")).toEqual({ kind: "error", message: "command not found: sudo. type help" });
+  test("a plain question, or one to @agent, is asked without the ask command", () => {
+    expect(parse("What is Kuira?")).toEqual({ kind: "ask", agent: undefined, question: "What is Kuira?" });
+    expect(parse("where has he worked")).toEqual({ kind: "ask", agent: undefined, question: "where has he worked" });
+    expect(parse("@mandate how is the limit enforced?")).toEqual({ kind: "ask", agent: "mandate", question: "how is the limit enforced?" });
+    expect(parse("@nobody hi").kind).toBe("error");
+  });
+
+  test("fight passes its fighters on, and a few eggs answer before a question would", () => {
+    expect(parse("fight @bench pod")).toEqual({ kind: "fight", args: ["@bench", "pod"] });
+    expect(parse("fight")).toEqual({ kind: "fight", args: [] });
+    expect(parse("sudo rm -rf /")).toEqual({ kind: "egg", egg: "sudo" });
+    expect(parse("rm -rf /")).toEqual({ kind: "egg", egg: "rm" });
+    expect(parse("hire norman")).toEqual({ kind: "egg", egg: "hire" });
+    expect(parse("quit")).toEqual({ kind: "egg", egg: "exit" });
+    expect(parse("hi there")).toEqual({ kind: "egg", egg: "hello" });
+  });
+
+  test("one word that is not a command is a question too", () => {
+    expect(parse("RAG")).toEqual({ kind: "ask", agent: undefined, question: "RAG" });
   });
 });

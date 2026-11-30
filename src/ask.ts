@@ -5,18 +5,59 @@
 import { API_BASE, API_ROUTES } from "./config";
 import type { AgentId } from "./data/agents";
 import { corpus } from "./data/profile";
-import { decodeEvents, type AskEvent, type AskRequest } from "./protocol";
-import { buildIndex, search } from "./retrieval";
+import { decodeEvents, NO_MATCH, type AskEvent, type AskRequest } from "./protocol";
+import { buildIndex, retrieve } from "./retrieval";
 
 let localIndex: ReturnType<typeof buildIndex> | undefined;
 
 export const liveAnswers = (): boolean => API_BASE !== "";
 
-export async function* ask(question: string, agent: AgentId | undefined, signal: AbortSignal): AsyncGenerator<AskEvent> {
+/** What `ask` yields: the Worker's events, plus `offline` when it answers from the page instead. */
+export type AnswerEvent = AskEvent | { readonly type: "offline" };
+
+export async function* ask(question: string, agent: AgentId | undefined, signal: AbortSignal): AsyncGenerator<AnswerEvent> {
   if (!liveAnswers()) {
     yield* askOffline(question);
     return;
   }
+  yield* fallBack(live(question, agent, signal), question);
+}
+
+/**
+ * Passes live events through, but if the live answer fails before it has said
+ * anything (the model's free allowance used up, the Worker unreachable), says
+ * so and answers from the page instead. A failure mid-answer stays an error.
+ */
+export async function* fallBack(events: AsyncIterable<AskEvent>, question: string): AsyncGenerator<AnswerEvent> {
+  let spoke = false;
+  const held: AskEvent[] = [];
+  try {
+    for await (const e of events) {
+      if (e.type === "error" && !spoke) {
+        if (e.message.startsWith("too many questions")) {
+          yield e;
+          return;
+        }
+        yield { type: "offline" };
+        yield* askOffline(question);
+        return;
+      }
+      if (e.type === "sources" && !spoke) {
+        held.push(e);
+        continue;
+      }
+      if (!spoke) yield* held;
+      spoke = true;
+      yield e;
+    }
+  } catch (err) {
+    if (spoke || (err instanceof DOMException && err.name === "AbortError")) throw err;
+    yield { type: "offline" };
+    yield* askOffline(question);
+  }
+}
+
+async function* live(question: string, agent: AgentId | undefined, signal: AbortSignal): AsyncGenerator<AskEvent> {
   const body: AskRequest = agent ? { question, agent } : { question };
   const res = await fetch(`${API_BASE}${API_ROUTES.ask}`, {
     method: "POST",
@@ -42,12 +83,23 @@ export async function* ask(question: string, agent: AgentId | undefined, signal:
 
 export function* askOffline(question: string): Generator<AskEvent> {
   localIndex ??= buildIndex(corpus());
-  const hits = search(localIndex, question, 2);
+  const hits = retrieve(localIndex, question, 3);
   yield { type: "sources", ids: hits.map((h) => h.doc.id) };
   if (hits.length === 0) {
-    yield { type: "text", text: "Nothing in his record matches that. Try projects, experience or contact." };
+    yield { type: "text", text: NO_MATCH };
   } else {
-    yield { type: "text", text: hits.map((h) => `${h.doc.title}: ${h.doc.text}`).join("\n\n") };
+    // An overview answers the question on its own; otherwise quote the opening
+    // line of each matching passage.
+    const top = hits[0]!.doc;
+    const text = top.id.startsWith("overview:") ? top.text : hits.map((h) => `${h.doc.title}. ${firstSentence(h.doc.text, h.doc.title)}`).join("\n\n");
+    yield { type: "text", text };
   }
   yield { type: "done" };
+}
+
+/** The passage's first sentence, without the title it usually repeats. */
+function firstSentence(text: string, title: string): string {
+  const body = text.startsWith(`${title}:`) ? text.slice(title.length + 1).trim() : text;
+  const end = body.search(/[.!?](\s|$)/);
+  return end === -1 ? body : body.slice(0, end + 1);
 }

@@ -11,15 +11,29 @@ const STOP = new Set(
 );
 
 const K1 = 1.4;
-const B = 0.75;
+// Text length is normalised gently: a rich passage about a project should not
+// lose to a short one that merely mentions it.
+const B = 0.4;
+
+// Ranking is BM25F: a passage's title and its text are scored as separate
+// fields, each normalised by its own average length, and the title weighs
+// more. A question naming a project lands on the passage titled with that name,
+// and a short title ("Kuira SDK") beats a longer one that merely contains it.
+const TITLE_WEIGHT = 3;
+const TITLE_B = 0.75;
+
+interface Field {
+  readonly tf: ReadonlyMap<string, number>;
+  readonly length: number;
+}
 
 export interface Index {
   readonly docs: readonly Passage[];
-  /** Term frequencies per passage. */
-  readonly tf: readonly ReadonlyMap<string, number>[];
-  readonly lengths: readonly number[];
+  readonly titles: readonly Field[];
+  readonly bodies: readonly Field[];
   readonly df: ReadonlyMap<string, number>;
-  readonly avgLen: number;
+  readonly avgTitle: number;
+  readonly avgBody: number;
 }
 
 export interface Hit {
@@ -33,42 +47,106 @@ export function tokenize(text: string): string[] {
     .normalize("NFKD")
     .replace(/[^a-z0-9\s-]/g, " ")
     .split(/[\s-]+/)
-    .filter((t) => t.length > 1 && !STOP.has(t));
+    .filter((t) => t.length > 1 && !STOP.has(t))
+    .map(stem);
+}
+
+// Words a visitor uses for the same idea, folded to one term so a question
+// finds passages that use a different word for it.
+const SAME: Readonly<Record<string, string>> = {
+  built: "build",
+  building: "build",
+  made: "build",
+  make: "build",
+  created: "build",
+  create: "build",
+  shipped: "build",
+  ship: "build",
+  worked: "work",
+  working: "work",
+  job: "work",
+  employer: "work",
+  company: "work",
+  him: "norman",
+  norm: "norman",
+  companie: "work",
+  career: "work",
+  experience: "work",
+  budget: "limit",
+  allowance: "limit",
+  cap: "limit",
+  spending: "spend",
+  studied: "study",
+  school: "study",
+  university: "study",
+  degree: "study",
+  education: "study",
+  reach: "contact",
+  email: "contact",
+  hire: "contact",
+  zk: "zero",
+  language: "skill",
+  stack: "skill",
+};
+
+/** Folds plurals and synonyms so "jobs" finds "worked" and "agents" finds "agent". */
+export function stem(word: string): string {
+  let w = word;
+  if (w.length > 4 && w.endsWith("ies")) w = `${w.slice(0, -3)}y`;
+  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  return SAME[w] ?? SAME[word] ?? w;
+}
+
+function field(text: string): Field {
+  const toks = tokenize(text);
+  const tf = new Map<string, number>();
+  for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1);
+  return { tf, length: toks.length };
 }
 
 export function buildIndex(docs: readonly Passage[]): Index {
+  const titles = docs.map((d) => field(d.title));
+  const bodies = docs.map((d) => field(d.text));
   const df = new Map<string, number>();
-  const tf: Map<string, number>[] = [];
-  const lengths: number[] = [];
-  for (const d of docs) {
-    // The title counts twice: a question naming a project should land on it.
-    const toks = tokenize(`${d.title} ${d.title} ${d.text}`);
-    const counts = new Map<string, number>();
-    for (const t of toks) counts.set(t, (counts.get(t) ?? 0) + 1);
-    for (const t of counts.keys()) df.set(t, (df.get(t) ?? 0) + 1);
-    tf.push(counts);
-    lengths.push(toks.length);
-  }
-  const avgLen = lengths.reduce((n, l) => n + l, 0) / Math.max(docs.length, 1);
-  return { docs, tf, lengths, df, avgLen };
+  docs.forEach((_, i) => {
+    for (const t of new Set([...titles[i]!.tf.keys(), ...bodies[i]!.tf.keys()])) df.set(t, (df.get(t) ?? 0) + 1);
+  });
+  const avg = (fs: readonly Field[]) => fs.reduce((n, f) => n + f.length, 0) / Math.max(fs.length, 1);
+  return { docs, titles, bodies, df, avgTitle: avg(titles), avgBody: avg(bodies) };
 }
 
 /** Up to `limit` passages with a positive score, best first. */
+/** The passage that answers a question about him in general. */
+export const GENERAL = "summary";
+
+/**
+ * The passages to answer from. A question with no words left to search on,
+ * such as "who is he?", is about him in general and gets the general passage.
+ */
+export function retrieve(index: Index, query: string, limit = 4): Hit[] {
+  if (tokenize(query).length > 0) return search(index, query, limit);
+  const general = index.docs.find((d) => d.id === GENERAL);
+  return general ? [{ doc: general, score: 0 }] : [];
+}
+
 export function search(index: Index, query: string, limit = 4): Hit[] {
   const terms = [...new Set(tokenize(query))];
   if (terms.length === 0) return [];
   const n = index.docs.length;
   const hits: Hit[] = [];
   index.docs.forEach((doc, i) => {
-    const counts = index.tf[i]!;
-    const len = index.lengths[i]!;
+    const title = index.titles[i]!;
+    const body = index.bodies[i]!;
+    const titleNorm = 1 - TITLE_B + (TITLE_B * title.length) / index.avgTitle;
+    const bodyNorm = 1 - B + (B * body.length) / index.avgBody;
     let score = 0;
     for (const term of terms) {
-      const tf = counts.get(term);
       const df = index.df.get(term);
-      if (!tf || !df) continue;
+      if (!df) continue;
+      const tf = (TITLE_WEIGHT * (title.tf.get(term) ?? 0)) / titleNorm + (body.tf.get(term) ?? 0) / bodyNorm;
+      if (tf === 0) continue;
       const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
-      score += idf * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * len) / index.avgLen)));
+      score += idf * ((tf * (K1 + 1)) / (tf + K1));
     }
     if (score > 0) hits.push({ doc, score });
   });

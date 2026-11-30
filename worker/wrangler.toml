@@ -5,7 +5,14 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ALLOWED_ORIGINS = "https://nel349.github.io,http://localhost:5173"
-MODEL = "claude-opus-5-5"
+# Who answers: "workers-ai" (free daily allocation, no key) or "claude" (needs ANTHROPIC_API_KEY).
+PROVIDER = "workers-ai"
+AI_MODEL = "@cf/ibm-granite/granite-4.0-h-micro"
+CLAUDE_MODEL = "claude-opus-5-5"
+
+# Workers AI, through the Worker's own binding.
+[ai]
+binding = "AI"
 
 # 10 questions per minute per visitor IP, counted at Cloudflare's edge.
 [[ratelimits]]
@@ -16,4 +23,4 @@ namespace_id = "1001"
   limit = 10
   period = 60
 
-# ANTHROPIC_API_KEY is a secret: `bunx wrangler secret put ANTHROPIC_API_KEY`.
+# Only for PROVIDER = "claude": ANTHROPIC_API_KEY is a secret, `bunx wrangler secret put ANTHROPIC_API_KEY`.

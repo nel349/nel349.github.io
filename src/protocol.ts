@@ -7,6 +7,9 @@ export const API_ROUTES = {
   ask: "/v1/ask",
 } as const;
 
+/** The reply when no passage matches the question: there is nothing to ground an answer in, so no model is asked. */
+export const NO_MATCH = "Nothing on this page matches that. Try asking about a project, a job or how to reach him.";
+
 export interface AskRequest {
   readonly question: string;
   readonly agent?: AgentId;

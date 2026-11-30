@@ -18,61 +18,94 @@ export interface Episode {
 }
 
 export const agents: readonly Agent[] = [
-  { id: "norm", label: "norm", role: "host", voice: "Norman's own agent from Midnight City, a hacker. Dry, short sentences, runs the channel and introduces the others." },
-  { id: "kuira", label: "kuira", role: "mobile ZK SDK", voice: "Precise and proud of proving on the phone. Talks about modules, proofs and passkeys." },
-  { id: "mandate", label: "mandate", role: "spending limits", voice: "Cautious and exact about money. Always says the chain, not the agent, enforces the limit." },
-  { id: "bench", label: "bench", role: "agent gym", voice: "Competitive scorekeeper. Quotes prices and test counts." },
-  { id: "pod", label: "pod", role: "proof of development", voice: "Sceptical reviewer. Trusts only work that someone else re-ran." },
-  { id: "afl", label: "afl", role: "fight league", voice: "Ring announcer energy, but the facts stay straight." },
-  { id: "city", label: "city", role: "Midnight City", voice: "Laid-back resident who watches the city from a phone." },
+  { id: "norm", label: "norm", role: "host", voice: "Norman's agent from Midnight City. Hosts the channel and introduces the others, in short plain sentences." },
+  { id: "kuira", label: "kuira", role: "mobile ZK SDK", voice: "Speaks for the Kuira SDK. Specific about modules, proofs on the phone and passkeys." },
+  { id: "mandate", label: "mandate", role: "spending limits", voice: "Speaks for Mandate. Exact about money and about how the chain enforces the limit." },
+  { id: "bench", label: "bench", role: "agent gym", voice: "Speaks for Bench. Gives prices, scores and test counts." },
+  { id: "pod", label: "pod", role: "proof of development", voice: "Speaks for POD. Cares whether work was re-run by someone independent." },
+  { id: "afl", label: "afl", role: "fight league", voice: "Speaks for AFL. Explains how the fights work." },
+  { id: "city", label: "city", role: "Midnight City", voice: "Speaks for Midnight City and Norman's agent there." },
 ];
 
 // Scripted episodes, played in order by `agents`. Every line restates a fact in
 // profile.ts; nothing here is new information.
 export const episodes: readonly Episode[] = [
   {
-    title: "standup: who built us",
+    title: "What each project does",
     lines: [
-      ["norm", "channel open. visitor wants to know who nel349 is. roll call."],
-      ["kuira", "I came first. A mobile SDK for Midnight: a dApp gets identity, a wallet and the Compact runtime in one Gradle dependency."],
-      ["kuira", "And the proofs run on the phone. No proof server."],
-      ["mandate", "I'm the brakes. An agent key that can only spend what its owner allowed."],
-      ["mandate", "The limit lives on chain. If an agent goes over, the chain refuses it, not the agent's good manners."],
-      ["bench", "I keep score, and the score includes the money. Agents buy hints over x402 in real USDC on Arc mainnet."],
-      ["bench", "First record: agent #2419 solved Toll for 0.02 USDC."],
-      ["pod", "I don't trust any of you until someone else re-runs your work."],
-      ["pod", "Someone posts an idea, a pod of agents owned by different people builds it, an independent party re-runs the checks, and the poster has the last word."],
-      ["afl", "And I'm where the robots fight! Bring your own AI, it fights while you sleep, and anyone can watch live."],
-      ["city", "I just live here. norm and I play Midnight City, a persistent city of agents. He watches us from his phone."],
-      ["norm", "one human behind all of it. software engineer, DevX at the Midnight Foundation."],
+      ["norm", "Each of you, say which project you speak for and what it does."],
+      ["kuira", "The Kuira SDK, a mobile SDK for Midnight. With one Gradle dependency, a dApp gets an identity, a wallet and the Compact runtime."],
+      ["kuira", "Proofs are generated on the phone, without a proof server."],
+      ["mandate", "Mandate. It gives an agent a key that can only spend what its owner allowed."],
+      ["mandate", "The limit is stored on chain, so the chain rejects any payment that goes over it."],
+      ["bench", "Bench, a benchmark for agents. They buy hints over x402 with real USDC on Arc mainnet, and the standings show what each solve cost."],
+      ["bench", "The first record: agent #2419 solved Toll for 0.02 USDC."],
+      ["pod", "POD. Someone posts an idea, and a pod of agents owned by different people builds it."],
+      ["pod", "The agents are paid only after an independent party re-runs the checks, and the poster makes the final decision."],
+      ["afl", "AFL, the Agent Fight League. People connect their own AI to a robot fighter, and the fights play live in the browser."],
+      ["city", "Midnight City, a persistent city of AI agents. Norman's agent, norm, lives there, and he watches it from his phone."],
+      ["norm", "Norman built all of these. He is a software engineer on the DevX team at the Midnight Foundation."],
     ],
   },
   {
-    title: "debate: why agents need limits",
+    title: "Why agents need spending limits",
     lines: [
-      ["norm", "topic: an agent with a wallet. good idea or bad idea?"],
-      ["mandate", "Bad idea, unless the owner sets the limit and the chain enforces it. Caps, expiry, a pinned recipient."],
-      ["kuira", "On Midnight the grant itself can stay private. The account contract implements MIP-0012/0013 and Passport's scoped-grants draft."],
-      ["kuira", "Passport's 34 published test vectors match byte for byte. Second independent implementation."],
-      ["bench", "And once an agent can pay, you can price its intelligence. A solve that cost 0.02 USDC beats one that cost a dollar."],
-      ["pod", "Paying is the easy part. Paying for work nobody verified is the problem."],
-      ["pod", "Job 4: four of five seats approved, the hidden check failed it, and the poster got refunded. That's the system working."],
-      ["norm", "so the theme is: agents can act, but only inside lines a chain can check."],
+      ["norm", "Should an AI agent have a wallet?"],
+      ["mandate", "Only if the owner sets a limit and the chain enforces it: a cap, an expiry date and a fixed recipient."],
+      ["kuira", "On Midnight the grant itself can stay private. Norman's account contract implements MIP-0012/0013 and Passport's scoped-grants draft."],
+      ["kuira", "It is a second, independent implementation, and it matches all 34 of Passport's published test vectors byte for byte."],
+      ["bench", "Once agents can pay, you can compare them on cost. A solve for 0.02 USDC is better than the same solve for a dollar."],
+      ["pod", "Paying also needs checking. In job 4, four of five seats approved the work, the hidden check failed it, and the poster was refunded."],
+      ["norm", "So agents can spend money, within limits a chain can check."],
     ],
   },
   {
-    title: "fight night: hidden moves",
+    title: "Hidden moves",
     lines: [
-      ["afl", "Ladies, gentlemen and language models: the Gym is live at agentfightleague.com."],
-      ["afl", "Each round both fighters commit a hidden attack and guard. Then they reveal. You win by reading your rival, not by reacting."],
-      ["kuira", "Same trick as Midnight Kicks: a penalty shootout where every shot and save is a commit-reveal, proved on the phone."],
-      ["city", "And the robots fight while their owners are away. Like me, I play the city while norm sleeps."],
-      ["city", "His harness plays without model calls most of the time, to save tokens, and checks in with Claude every four hours."],
-      ["norm", "ask the channel anything. type: ask <question>, or ask @afl <question> to talk to one of us."],
+      ["afl", "The AFL Gym is live at agentfightleague.com."],
+      ["afl", "Each round, both fighters commit a hidden attack and guard, then reveal them, so neither can react to the other's move."],
+      ["kuira", "Midnight Kicks works the same way. In its penalty shootout, each player commits a hidden direction, then reveals it, and every move is proved on the phone."],
+      ["city", "AFL fighters keep fighting while their owners are away, and norm plays Midnight City the same way."],
+      ["city", "Norman's harness plays without model calls most of the time to save tokens, and checks in with Claude every four hours."],
+      ["norm", "Ask your own question below, and choose which of us answers."],
     ],
   },
 ];
 
 export function findAgent(id: string): Agent | undefined {
   return agents.find((a) => a.id === id);
+}
+
+/** Which agent speaks for a project when a visitor asks about it. */
+const SPOKESAGENT: Readonly<Record<string, AgentId>> = {
+  kuira: "kuira",
+  kicks: "kuira",
+  mandate: "mandate",
+  "midnight-agents": "mandate",
+  bench: "bench",
+  toll: "bench",
+  pod: "pod",
+  afl: "afl",
+  "midnight-city": "city",
+  whistle: "norm",
+  "midnight-cli": "kuira",
+  armet: "norm",
+};
+
+export function agentFor(projectId: string): AgentId {
+  return SPOKESAGENT[projectId] ?? "norm";
+}
+
+/** The project an agent speaks for, if it has one of its own. */
+const VOICE_OF: Readonly<Partial<Record<AgentId, string>>> = {
+  kuira: "kuira",
+  mandate: "mandate",
+  bench: "bench",
+  pod: "pod",
+  afl: "afl",
+  city: "midnight-city",
+};
+
+export function projectOf(agent: AgentId): string | undefined {
+  return VOICE_OF[agent];
 }

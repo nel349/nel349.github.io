@@ -1,8 +1,8 @@
 // Runs the real handler. Only the outside services are stood in: Cloudflare's
-// rate-limit binding and the Claude call, which is the `answer` parameter.
+// rate-limit binding and the model call, which is the `answer` parameter.
 
 import { describe, expect, test } from "bun:test";
-import { decodeEvents, type AskEvent } from "../../src/protocol";
+import { decodeEvents, NO_MATCH, type AskEvent } from "../../src/protocol";
 import { handle, type AnswerFn, type AnswerInput, type Env } from "../src/handler";
 
 const SITE = "https://nel349.github.io";
@@ -14,7 +14,7 @@ function limiter(allowed: number): RateLimit {
 }
 
 function env(overrides: Partial<Env> = {}): Env {
-  return { ANTHROPIC_API_KEY: "unused", ALLOWED_ORIGINS: `${SITE}, http://localhost:5173`, MODEL: "unused", ASK_LIMIT: limiter(100), ...overrides };
+  return { ALLOWED_ORIGINS: `${SITE}, http://localhost:5173`, PROVIDER: "workers-ai", AI_MODEL: "unused", AI: {} as Ai, CLAUDE_MODEL: "unused", ASK_LIMIT: limiter(100), ...overrides };
 }
 
 function recordingAnswer(pieces: string[]): { fn: AnswerFn; calls: AnswerInput[] } {
@@ -58,6 +58,13 @@ describe("/v1/ask", () => {
     ]);
     expect(answer.calls[0]!.agent.id).toBe("bench");
     expect(answer.calls[0]!.passages[0]!.id).toBe("project:bench");
+  });
+
+  test("when no passage matches, says so without asking the model", async () => {
+    const answer = recordingAnswer(["made up"]);
+    const got = await events(await handle(ask({ question: "zzqx vlorp" }), env(), answer.fn));
+    expect(got).toEqual([{ type: "sources", ids: [] }, { type: "text", text: NO_MATCH }, { type: "done" }]);
+    expect(answer.calls).toHaveLength(0);
   });
 
   test("defaults to the host agent", async () => {

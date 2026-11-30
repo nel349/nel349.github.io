@@ -1,5 +1,6 @@
-// Turns a typed line into a command. Pure, so every rule is unit tested and the
-// terminal only has to render.
+// Turns a line typed into the agents' terminal into a command. Pure, so every
+// rule is unit tested and the terminal only has to render. A visitor who types a
+// question instead of a command gets it asked.
 
 import { agents, type AgentId } from "./data/agents";
 import { projects } from "./data/profile";
@@ -15,9 +16,16 @@ export type Command =
   | { readonly kind: "agents"; readonly episode: number | undefined }
   | { readonly kind: "ask"; readonly agent: AgentId | undefined; readonly question: string }
   | { readonly kind: "tour" }
+  | { readonly kind: "fight"; readonly args: readonly string[] }
+  | { readonly kind: "egg"; readonly egg: Egg }
   | { readonly kind: "clear" }
   | { readonly kind: "empty" }
   | { readonly kind: "error"; readonly message: string };
+
+/** Commands nobody needs, answered anyway. */
+export type Egg = "sudo" | "rm" | "hire" | "exit" | "hello";
+
+const EGGS: Readonly<Record<string, Egg>> = { sudo: "sudo", rm: "rm", hire: "hire", exit: "exit", quit: "exit", hi: "hello", hello: "hello", hey: "hello" };
 
 export interface CommandHelp {
   readonly usage: string;
@@ -25,15 +33,17 @@ export interface CommandHelp {
 }
 
 export const HELP: readonly CommandHelp[] = [
-  { usage: "whoami", about: "who Norman is, in one screen" },
+  { usage: "<question>", about: "ask anything about his work" },
+  { usage: "@<agent> <question>", about: "ask one agent, e.g. @mandate how is the limit enforced?" },
+  { usage: "agents [n]", about: "play one of the agents' conversations" },
+  { usage: "fight [agent] [agent]", about: "two agents fight three rounds of hidden moves, as in AFL" },
   { usage: "projects [agents|zk]", about: "list the work" },
-  { usage: "open <project>", about: "a project's story, and fly to its tower" },
+  { usage: "open <project>", about: "a project's details, or its case study" },
+  { usage: "whoami", about: "who Norman is" },
   { usage: "experience", about: "roles, newest first" },
   { usage: "skills", about: "what he works with" },
-  { usage: "agents [n]", about: "watch the agents talk about his work" },
-  { usage: "ask [@agent] <question>", about: "ask about his resume; answers come from it" },
-  { usage: "tour", about: "fly over the city" },
   { usage: "contact", about: "email and links" },
+  { usage: "tour", about: "step through the featured work in the 3D panel" },
   { usage: "clear", about: "clear the screen" },
 ];
 
@@ -85,15 +95,19 @@ export function parse(line: string): Command {
     }
     case "ask":
       return parseAsk(args);
+    case "fight":
+      return { kind: "fight", args: rest };
     default:
-      return { kind: "error", message: `command not found: ${head}. type help` };
+      if (EGGS[name]) return { kind: "egg", egg: EGGS[name] };
+      // Anything else is a question, "@kuira what is it?" and "RAG" alike.
+      return parseAsk(trimmed);
   }
 }
 
 function parseOpen(args: string): Command {
   const wanted = normalise(args);
   if (wanted === "") return { kind: "error", message: "open which project? type projects" };
-  const match = projects.find((p) => p.id === wanted || normalise(p.name).startsWith(wanted));
+  const match = projects.find((p) => normalise(p.id) === wanted || normalise(p.name).startsWith(wanted));
   if (!match) return { kind: "error", message: `no project named "${args}". type projects` };
   return { kind: "open", projectId: match.id };
 }

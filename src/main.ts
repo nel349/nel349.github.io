@@ -1,89 +1,87 @@
-// Boots the page: the terminal first, so it works within the first frame, and
-// the 3D city behind it once three.js has streamed in.
+// Wires the page: renders it from the data, routes between the home page and
+// the case studies, cycles the 3D panel through the featured work, and starts
+// the agents' conversation when its section comes into view. The 3D loads
+// last and is optional: without WebGPU or WebGL the panel shows a screenshot.
 
 import "./styles.css";
-import { liveAnswers } from "./ask";
-import { agents, type AgentId } from "./data/agents";
-import { el, must, prefersReducedMotion, sleep } from "./dom";
-import { Terminal } from "./terminal";
-import { AGENT_COLOR } from "./world/palette";
+import { createAgentsUi } from "./agents-ui";
+import { type Filter } from "./catalog";
+import { initial, reduce, type NavAction, type NavState } from "./chamber/nav";
+import type { Panel } from "./chamber/scene";
+import { agentFor } from "./data/agents";
+import { featured, findProject, shortName, KIND_LABEL } from "./data/profile";
+import { el, must, prefersReducedMotion } from "./dom";
+import { parseRoute, projectHref, type Route } from "./route";
+import { renderCase, renderExperience, renderFeatured, renderHero, renderIndex } from "./views";
 
-const CHIPS: ReadonlyArray<readonly [label: string, line: string]> = [
-  ["whoami", "whoami"],
-  ["projects", "projects"],
-  ["agents talk", "agents"],
-  ["ask…", "ask "],
-  ["experience", "experience"],
-  ["contact", "contact"],
-];
+const FEATURED = featured();
+const CYCLE_MS = 7000;
 
-const BOOT_LINES = [
-  "mounting proofs ............ ok",
-  "verifying grants ........... ok",
-  `waking agents: ${agents.map((a) => a.id).join(" ")}`,
-  "lighting the city",
-];
+let panel: Panel | undefined;
+let showing: NavState = initial(FEATURED.length);
+let cycling = !prefersReducedMotion();
+let filter: Filter = "all";
 
-const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+// ── the 3D panel ────────────────────────────────────────────────────────────
 
-function renderRoster(): (speaking: AgentId | undefined) => void {
-  const list = must<HTMLUListElement>("#roster");
-  const items = new Map<AgentId, HTMLLIElement>();
-  for (const a of agents) {
-    const li = el("li", "roster-agent");
-    li.style.setProperty("--agent", hex(AGENT_COLOR[a.id]));
-    li.append(el("span", "roster-dot"), el("span", "roster-name", a.label), el("span", "roster-role", a.role));
-    li.addEventListener("click", () => {
-      const input = must<HTMLInputElement>("#input");
-      input.value = `ask @${a.id} `;
-      input.focus();
+const ticks = FEATURED.map((p, i) => {
+  const b = el("button", "tick", String(i + 1).padStart(2, "0"), { type: "button", "aria-label": `Draw ${shortName(p)}` });
+  b.addEventListener("click", () => {
+    cycling = false; // the visitor took over
+    move({ type: "go", index: i });
+  });
+  return b;
+});
+
+function move(action: NavAction): void {
+  showing = reduce(showing, action);
+  const p = FEATURED[showing.index]!;
+  const label = must<HTMLAnchorElement>("#panel-label");
+  label.href = projectHref(p.id);
+  label.replaceChildren(el("span", "panel-num", `${String(showing.index + 1).padStart(2, "0")} · ${KIND_LABEL[p.kind]}`), el("span", "panel-name", `${shortName(p)} →`));
+  ticks.forEach((t, i) => t.setAttribute("aria-current", String(i === showing.index)));
+  if (panel) panel.show(p.id);
+  else {
+    // No 3D: show the project's screenshot in the panel instead.
+    const shot = p.feature?.shots[0];
+    must<HTMLElement>("#panel").style.backgroundImage = shot ? `url("${import.meta.env.BASE_URL}${shot.src}")` : "";
+  }
+}
+
+// ── routing ─────────────────────────────────────────────────────────────────
+
+let agentsUi: ReturnType<typeof createAgentsUi>;
+
+function route(): void {
+  const r: Route = parseRoute(location.hash, (id) => findProject(id)?.feature !== undefined);
+  const home = must<HTMLElement>("#home");
+  const caseNode = must<HTMLElement>("#case");
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-nav]")) a.toggleAttribute("aria-current", r.page === "home" && a.dataset.nav === r.section);
+  if (r.page === "project") {
+    const p = findProject(r.id)!;
+    renderCase(p, {
+      askAbout(project) {
+        // After the route has shown the home page again, so the prompt can take focus.
+        window.addEventListener("hashchange", () => agentsUi.prefill(agentFor(project.id), `Tell me about ${shortName(project)}`), { once: true });
+        location.hash = "#agents";
+      },
     });
-    items.set(a.id, li);
-    list.append(li);
+    home.hidden = true;
+    caseNode.hidden = false;
+    document.title = `${shortName(p)} · Norman Lopez`;
+    window.scrollTo({ top: 0 });
+    panel?.setVisible(false);
+    return;
   }
-  must("#mode").textContent = liveAnswers() ? "ask · live model" : "ask · offline, quotes his record";
-  return (speaking) => {
-    for (const [id, li] of items) li.classList.toggle("speaking", id === speaking);
-  };
+  const wasCase = !caseNode.hidden;
+  caseNode.hidden = true;
+  home.hidden = false;
+  document.title = "Norman Lopez · AI agents and zero knowledge";
+  if (r.section) document.getElementById(r.section)?.scrollIntoView({ behavior: wasCase || prefersReducedMotion() ? "instant" : "smooth" });
+  else if (wasCase) window.scrollTo({ top: 0 });
 }
 
-function renderChips(term: Terminal, input: HTMLInputElement): void {
-  const nav = must("#chips");
-  for (const [label, line] of CHIPS) {
-    const chip = el("button", "chip", label, { type: "button" });
-    chip.addEventListener("click", () => {
-      if (line.endsWith(" ")) {
-        input.value = line;
-        input.focus();
-      } else {
-        void term.run(line);
-      }
-    });
-    nav.append(chip);
-  }
-}
-
-async function boot(signal: AbortSignal, progress: () => number): Promise<void> {
-  const log = must("#boot-log");
-  const fill = must<HTMLElement>("#boot-fill");
-  const fast = prefersReducedMotion();
-  try {
-    for (const line of BOOT_LINES) {
-      log.textContent += `${line}\n`;
-      fill.style.width = `${Math.round(progress() * 100)}%`;
-      await sleep(fast ? 0 : 260, signal);
-    }
-    // Give the city up to a second more, but never hold the visitor hostage.
-    for (let i = 0; i < 10 && progress() < 1; i++) {
-      fill.style.width = `${Math.round(progress() * 100)}%`;
-      await sleep(100, signal);
-    }
-    fill.style.width = "100%";
-    await sleep(fast ? 0 : 200, signal);
-  } catch {
-    // Skipped by a key press.
-  }
-}
+// ── boot ────────────────────────────────────────────────────────────────────
 
 function supports3D(): boolean {
   if ("gpu" in navigator) return true;
@@ -94,53 +92,53 @@ function supports3D(): boolean {
   }
 }
 
-async function main(): Promise<void> {
-  const input = must<HTMLInputElement>("#input");
-  const status = must("#status");
-  const setSpeaker = renderRoster();
-  const term = new Terminal(must("#log"), input, setSpeaker);
-  renderChips(term, input);
+function pickFilter(f: Filter): void {
+  filter = f;
+  renderIndex(filter, pickFilter);
+}
 
-  let cityProgress = supports3D() ? 0.2 : 1;
-  const skip = new AbortController();
-  const skipOnKey = () => skip.abort();
-  window.addEventListener("keydown", skipOnKey, { once: true });
-  must("#boot").addEventListener("pointerdown", skipOnKey, { once: true });
+async function main(): Promise<void> {
+  renderHero();
+  renderFeatured();
+  renderIndex(filter, pickFilter);
+  renderExperience();
+  agentsUi = createAgentsUi({
+    onTour() {
+      cycling = true;
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "instant" : "smooth" });
+      move({ type: "next" });
+    },
+  });
+  must("#panel-ticks").replaceChildren(...ticks);
+  move({ type: "go", index: 0 });
+
+  window.addEventListener("hashchange", route);
+  route();
+
+  // The conversation starts when its section is on screen.
+  new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) agentsUi.start();
+    },
+    { threshold: 0.25 },
+  ).observe(must("#agents"));
 
   if (supports3D()) {
-    import("./world/city")
-      .then(({ createCity }) => {
-        cityProgress = 0.7;
-        return createCity({
-          canvas: must<HTMLCanvasElement>("#city"),
-          still: prefersReducedMotion(),
-          onReady: () => {
-            cityProgress = 1;
-            document.body.classList.add("city-ready");
-          },
-        });
-      })
-      .then((world) => term.attachWorld(world))
-      .catch((err: unknown) => {
-        console.warn("3D city unavailable, staying 2D", err);
-        cityProgress = 1;
-        document.body.classList.add("city-off");
-      });
-  } else {
-    document.body.classList.add("city-off");
+    try {
+      const { createPanel } = await import("./chamber/scene");
+      panel = await createPanel({ canvas: must<HTMLCanvasElement>("#panel-canvas"), still: prefersReducedMotion() });
+      must<HTMLElement>("#panel").style.backgroundImage = "";
+      document.body.classList.add("has-3d");
+      panel.show(FEATURED[showing.index]!.id);
+      new IntersectionObserver((entries) => panel?.setVisible(entries.some((e) => e.isIntersecting) && must<HTMLElement>("#case").hidden === true)).observe(must<HTMLElement>("#panel"));
+    } catch (err) {
+      console.warn("3D unavailable, showing screenshots instead", err);
+    }
   }
 
-  await boot(skip.signal, () => cityProgress);
-  window.removeEventListener("keydown", skipOnKey);
-  document.body.classList.add("booted");
-  status.textContent = "online";
-
-  // Clicking the log focuses the prompt, unless the visitor is selecting text.
-  must("#log").addEventListener("click", () => {
-    if (!window.getSelection()?.toString()) input.focus({ preventScroll: true });
-  });
-  input.focus({ preventScroll: true });
-  await term.run("whoami");
+  setInterval(() => {
+    if (cycling && !document.hidden && must<HTMLElement>("#case").hidden) move({ type: "next" });
+  }, CYCLE_MS);
 }
 
 void main();

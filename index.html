@@ -3,60 +3,129 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Norman Lopez · agents and zero knowledge</title>
-    <meta name="description" content="Norman Lopez, software engineer on DevX at the Midnight Foundation. AI agents that spend only what you allow, and zero-knowledge apps on your phone." />
-    <meta name="theme-color" content="#030a17" />
+    <title>Norman Lopez · AI agents and zero knowledge</title>
+    <meta name="description" content="Norman Lopez, software engineer on the DevX team at the Midnight Foundation. He builds AI agents that spend within limits enforced on chain, and Midnight apps that generate zero-knowledge proofs on the phone." />
+    <meta name="theme-color" content="#020305" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Norman Lopez · agents and zero knowledge" />
-    <meta property="og:description" content="A terminal in a night city. Ask the agents about his work." />
+    <meta property="og:title" content="Norman Lopez · AI agents and zero knowledge" />
+    <meta property="og:description" content="AI agents that spend within limits enforced on chain, and Midnight apps that generate zero-knowledge proofs on the phone." />
     <meta property="og:url" content="https://nel349.github.io/" />
-    <link rel="preload" href="/fonts/IosevkaCharon-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/Silkscreen-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23030a17'/%3E%3Crect x='3' y='11' width='10' height='2' fill='%23ff4503'/%3E%3Crect x='3' y='3' width='2' height='6' fill='%2376d6b0'/%3E%3C/svg%3E" />
+    <meta property="og:image" content="https://nel349.github.io/work/bench.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@200;300&family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500&display=swap" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23020305'/%3E%3Ccircle cx='8' cy='8' r='3' fill='none' stroke='%238b7bff' stroke-width='1.2'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <canvas id="city" aria-hidden="true"></canvas>
-    <div class="backdrop" aria-hidden="true"></div>
-
-    <header class="brand">
-      <h1 class="wordmark">Norman Lopez<span class="cursor" aria-hidden="true"></span></h1>
-      <p class="byline">agents · zero knowledge · mobile</p>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="brand" href="#">Norman Lopez</a>
+      <nav aria-label="Site">
+        <a class="nav-link" href="#work" data-nav="work">Work</a>
+        <a class="nav-link" href="#all" data-nav="all">All work</a>
+        <a class="nav-link" href="#agents" data-nav="agents">Agents</a>
+        <a class="nav-link" href="#experience" data-nav="experience">Experience</a>
+        <a class="pill" id="contact-top" href="mailto:noell.lpz@gmail.com">Contact</a>
+      </nav>
     </header>
 
-    <aside class="roster" aria-label="Agents in the channel">
-      <p class="roster-title">agents online</p>
-      <ul id="roster"></ul>
-      <p class="roster-mode" id="mode"></p>
-    </aside>
+    <main id="main">
+      <div id="home">
+        <section class="hero" aria-labelledby="hero-name">
+          <div class="hero-text">
+            <p class="eyebrow" id="hero-role"></p>
+            <h1 id="hero-name">Norman<br />Lopez</h1>
+            <p class="hero-line" id="hero-line"></p>
+            <ul class="proof-chips" id="hero-proof" aria-label="Proof"></ul>
+            <div class="hero-actions">
+              <a class="btn primary" href="#work">See the work <span aria-hidden="true">↓</span></a>
+              <a class="btn" id="hero-email" href="mailto:noell.lpz@gmail.com"></a>
+            </div>
+          </div>
+          <figure class="panel" id="panel">
+            <canvas id="panel-canvas" aria-hidden="true"></canvas>
+            <figcaption class="panel-caption">
+              <a class="panel-label" id="panel-label" href="#work"></a>
+              <span class="panel-ticks" id="panel-ticks" role="group" aria-label="Choose a project to draw"></span>
+            </figcaption>
+          </figure>
+        </section>
 
-    <main class="term" aria-label="Terminal">
-      <div class="term-bar">
-        <span class="term-title">nel349@midnight — terminal</span>
-        <span class="term-status" id="status">booting</span>
+        <section class="section" id="work" aria-labelledby="work-title">
+          <p class="eyebrow" id="work-count"></p>
+          <h2 class="display" id="work-title">Featured work</h2>
+          <div id="featured"></div>
+          <a class="btn primary" id="all-link" href="#all"></a>
+        </section>
+
+        <section class="section agents" id="agents" aria-labelledby="agents-title">
+          <p class="eyebrow">Agents</p>
+          <h2 class="display" id="agents-title">Ask about his work</h2>
+          <p class="section-lede">Six of his projects have an agent that speaks for it. They talk first, then the terminal is yours: type a question, <code>help</code>, or <code>fight</code>.</p>
+          <div class="console" id="console">
+            <div class="console-head">
+              <span class="console-id">channel · nel349</span>
+              <canvas class="signal" id="signal" aria-hidden="true"></canvas>
+              <span class="console-mode" id="console-mode"></span>
+            </div>
+            <div class="console-log" id="console-log" role="log" aria-live="polite" aria-label="The agents' channel"></div>
+            <form class="console-prompt" id="console-form" autocomplete="off">
+              <label class="console-ps" for="console-input">you ›</label>
+              <input id="console-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="ask anything, or type help" />
+            </form>
+          </div>
+          <div class="console-keys" id="console-keys" aria-label="Try one"></div>
+          <p class="ask-mode" id="ask-mode"></p>
+        </section>
+
+        <section class="section" id="all" aria-labelledby="all-title">
+          <p class="eyebrow" id="all-count"></p>
+          <h2 class="display" id="all-title">All work</h2>
+          <div class="filters" id="filters" role="radiogroup" aria-label="Filter by kind"></div>
+          <ul class="index" id="index"></ul>
+        </section>
+
+        <section class="section" id="experience" aria-labelledby="experience-title">
+          <div class="exp-grid">
+            <div>
+              <p class="eyebrow">10+ years · mobile and blockchain</p>
+              <h2 class="display" id="experience-title">Experience</h2>
+              <ol class="timeline" id="timeline"></ol>
+              <p class="education" id="education"></p>
+            </div>
+            <aside class="exp-side">
+              <section>
+                <h3 class="label">Hackathon wins</h3>
+                <ul class="wins" id="wins"></ul>
+              </section>
+              <section>
+                <h3 class="label">Skills</h3>
+                <dl class="facts" id="skills"></dl>
+              </section>
+              <section class="contact-card" id="contact" aria-labelledby="contact-title">
+                <h3 class="display" id="contact-title">Contact</h3>
+                <p id="contact-where"></p>
+                <a class="btn primary" id="contact-email" href="mailto:noell.lpz@gmail.com"></a>
+                <div class="chip-row" id="contact-links"></div>
+              </section>
+            </aside>
+          </div>
+        </section>
       </div>
-      <div class="term-log" id="log" role="log" aria-live="polite" tabindex="-1"></div>
-      <nav class="chips" aria-label="Quick commands" id="chips"></nav>
-      <label class="term-input">
-        <span class="prompt" aria-hidden="true">›</span>
-        <span class="visually-hidden">Command</span>
-        <input id="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type help, or ask a question" />
-      </label>
+
+      <article id="case" class="case" hidden></article>
     </main>
 
-    <div class="boot" id="boot" aria-hidden="true">
-      <div class="boot-inner">
-        <p class="boot-mark">NEL349_</p>
-        <pre class="boot-log" id="boot-log"></pre>
-        <div class="boot-bar"><span id="boot-fill"></span></div>
-        <p class="boot-hint">press any key</p>
-      </div>
-    </div>
+    <footer class="foot">
+      <span>Norman Lopez · Portland, OR</span>
+      <span>Built with TypeScript and three.js · <a href="https://github.com/nel349/nel349.github.io">Source</a></span>
+    </footer>
 
     <noscript>
       <div class="noscript">
         <h1>Norman Lopez</h1>
-        <p>Software engineer, DevX at the Midnight Foundation. AI agents that spend only what you allow, and zero-knowledge apps on your phone.</p>
-        <p><a href="https://github.com/nel349">GitHub</a> · <a href="https://www.linkedin.com/in/normanlopez/">LinkedIn</a></p>
+        <p>Software engineer on the DevX team at the Midnight Foundation. He builds AI agents that spend within limits enforced on chain, and Midnight apps that generate zero-knowledge proofs on the phone.</p>
+        <p><a href="mailto:noell.lpz@gmail.com">noell.lpz@gmail.com</a> · <a href="https://github.com/nel349">GitHub</a> · <a href="https://www.linkedin.com/in/normanlopez/">LinkedIn</a></p>
       </div>
     </noscript>
 
