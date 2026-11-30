@@ -205,7 +205,10 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
 
   function runButton(text: string, command: string): HTMLButtonElement {
     const b = el("button", "run", text, { type: "button" });
-    b.addEventListener("click", () => void typeAndRun(command));
+    b.addEventListener("click", () => {
+      started = true; // the visitor chose something: the opening conversation must not play over it
+      void typeAndRun(command);
+    });
     return b;
   }
 
@@ -501,11 +504,15 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    started = true;
     const line = input.value;
     input.value = "";
     void run(line);
   });
-  input.addEventListener("input", () => signal.pulse(0.14));
+  input.addEventListener("input", () => {
+    started = true; // the opening conversation would clear what they are typing
+    signal.pulse(0.14);
+  });
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowUp" && back > 0) {
       e.preventDefault();
