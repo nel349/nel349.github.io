@@ -1,2 +1,65 @@
-<!DOCTYPE html>
-<html><body><p>Kuira — Digital Asset Links host</p></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Norman Lopez · agents and zero knowledge</title>
+    <meta name="description" content="Norman Lopez, software engineer on DevX at the Midnight Foundation. AI agents that spend only what you allow, and zero-knowledge apps on your phone." />
+    <meta name="theme-color" content="#030a17" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Norman Lopez · agents and zero knowledge" />
+    <meta property="og:description" content="A terminal in a night city. Ask the agents about his work." />
+    <meta property="og:url" content="https://nel349.github.io/" />
+    <link rel="preload" href="/fonts/IosevkaCharon-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Silkscreen-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23030a17'/%3E%3Crect x='3' y='11' width='10' height='2' fill='%23ff4503'/%3E%3Crect x='3' y='3' width='2' height='6' fill='%2376d6b0'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="city" aria-hidden="true"></canvas>
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <header class="brand">
+      <h1 class="wordmark">Norman Lopez<span class="cursor" aria-hidden="true"></span></h1>
+      <p class="byline">agents · zero knowledge · mobile</p>
+    </header>
+
+    <aside class="roster" aria-label="Agents in the channel">
+      <p class="roster-title">agents online</p>
+      <ul id="roster"></ul>
+      <p class="roster-mode" id="mode"></p>
+    </aside>
+
+    <main class="term" aria-label="Terminal">
+      <div class="term-bar">
+        <span class="term-title">nel349@midnight — terminal</span>
+        <span class="term-status" id="status">booting</span>
+      </div>
+      <div class="term-log" id="log" role="log" aria-live="polite" tabindex="-1"></div>
+      <nav class="chips" aria-label="Quick commands" id="chips"></nav>
+      <label class="term-input">
+        <span class="prompt" aria-hidden="true">›</span>
+        <span class="visually-hidden">Command</span>
+        <input id="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="type help, or ask a question" />
+      </label>
+    </main>
+
+    <div class="boot" id="boot" aria-hidden="true">
+      <div class="boot-inner">
+        <p class="boot-mark">NEL349_</p>
+        <pre class="boot-log" id="boot-log"></pre>
+        <div class="boot-bar"><span id="boot-fill"></span></div>
+        <p class="boot-hint">press any key</p>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">
+        <h1>Norman Lopez</h1>
+        <p>Software engineer, DevX at the Midnight Foundation. AI agents that spend only what you allow, and zero-knowledge apps on your phone.</p>
+        <p><a href="https://github.com/nel349">GitHub</a> · <a href="https://www.linkedin.com/in/normanlopez/">LinkedIn</a></p>
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

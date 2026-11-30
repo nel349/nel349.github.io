@@ -1,0 +1,19 @@
+name = "nel349-ask"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://nel349.github.io,http://localhost:5173"
+MODEL = "claude-opus-5-5"
+
+# 10 questions per minute per visitor IP, counted at Cloudflare's edge.
+[[ratelimits]]
+name = "ASK_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# ANTHROPIC_API_KEY is a secret: `bunx wrangler secret put ANTHROPIC_API_KEY`.
