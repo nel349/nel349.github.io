@@ -7,7 +7,7 @@
 import { agents, findAgent, type Agent } from "../../src/data/agents";
 import { corpus, type Passage } from "../../src/data/profile";
 import { MAX_QUESTION } from "../../src/commands";
-import { API_ROUTES, encodeEvent, NO_MATCH, type AskEvent, type AskRequest } from "../../src/protocol";
+import { API_ROUTES, encodeEvent, MAX_PREVIOUS_ANSWER, NO_MATCH, type AskEvent, type AskRequest, type Exchange } from "../../src/protocol";
 import { buildIndex, retrieve } from "../../src/retrieval";
 
 export interface Env {
@@ -15,7 +15,7 @@ export interface Env {
   readonly ALLOWED_ORIGINS: string;
   /** Which model answers: "workers-ai" (the default, free tier) or "claude". */
   readonly PROVIDER: string;
-  /** The Workers AI model id, e.g. @cf/ibm-granite/granite-4.0-h-micro. */
+  /** The Workers AI model id, e.g. @cf/google/gemma-4-26b-a4b-it. */
   readonly AI_MODEL: string;
   readonly AI: Ai;
   /** Only for PROVIDER "claude". */
@@ -29,12 +29,15 @@ export interface AnswerInput {
   readonly agent: Agent;
   readonly question: string;
   readonly passages: readonly Passage[];
+  /** The exchange before this one, shown to the model for context only. */
+  readonly previous?: Exchange;
 }
 
 /** Yields the answer text in pieces as the model writes it. */
 export type AnswerFn = (input: AnswerInput, env: Env, signal: AbortSignal) => AsyncIterable<string>;
 
-const MAX_BODY_BYTES = 2_048;
+// A question, the previous question and its answer, with room for the JSON.
+const MAX_BODY_BYTES = 4_096;
 const PASSAGES = 5;
 const index = buildIndex(corpus());
 
@@ -57,7 +60,7 @@ export async function handle(request: Request, env: Env, answer: AnswerFn): Prom
   if (typeof parsed === "string") return text(400, parsed, cors);
 
   const agent = findAgent(parsed.agent ?? "norm") ?? agents[0]!;
-  const passages = retrieve(index, parsed.question, PASSAGES).map((h) => h.doc);
+  const passages = retrieve(index, parsed.question, PASSAGES, parsed.previous?.question).map((h) => h.doc);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -72,7 +75,7 @@ export async function handle(request: Request, env: Env, answer: AnswerFn): Prom
         return;
       }
       try {
-        for await (const piece of answer({ agent, question: parsed.question, passages }, env, request.signal)) {
+        for await (const piece of answer({ agent, question: parsed.question, passages, ...(parsed.previous ? { previous: parsed.previous } : {}) }, env, request.signal)) {
           send({ type: "text", text: piece });
         }
         send({ type: "done" });
@@ -101,13 +104,23 @@ async function readRequest(request: Request): Promise<AskRequest | string> {
     return "invalid JSON";
   }
   if (typeof body !== "object" || body === null) return "invalid request";
-  const { question, agent } = body as Record<string, unknown>;
+  const { question, agent, previous } = body as Record<string, unknown>;
   if (typeof question !== "string" || question.trim() === "") return "question is required";
   if (question.length > MAX_QUESTION) return `question must be under ${MAX_QUESTION} characters`;
-  if (agent === undefined) return { question: question.trim() };
-  const found = typeof agent === "string" ? findAgent(agent) : undefined;
-  if (!found) return "unknown agent";
-  return { question: question.trim(), agent: found.id };
+  const before = readPrevious(previous);
+  if (typeof before === "string") return before;
+  const found = agent === undefined ? undefined : typeof agent === "string" ? findAgent(agent) : undefined;
+  if (agent !== undefined && !found) return "unknown agent";
+  return { question: question.trim(), ...(found ? { agent: found.id } : {}), ...(before ? { previous: before } : {}) };
+}
+
+function readPrevious(value: unknown): Exchange | undefined | string {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null) return "invalid previous";
+  const { question, answer } = value as Record<string, unknown>;
+  if (typeof question !== "string" || typeof answer !== "string") return "invalid previous";
+  if (question.length > MAX_QUESTION || answer.length > MAX_PREVIOUS_ANSWER) return "previous is too long";
+  return { question: question.trim(), answer: answer.trim() };
 }
 
 function corsHeaders(origin: string): Record<string, string> {

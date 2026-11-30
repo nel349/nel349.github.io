@@ -10,9 +10,19 @@ export const API_ROUTES = {
 /** The reply when no passage matches the question: there is nothing to ground an answer in, so no model is asked. */
 export const NO_MATCH = "Nothing on this page matches that. Try asking about a project, a job or how to reach him.";
 
+/** The question before this one and the answer it got, so a follow-up ("is that it?") has context. */
+export interface Exchange {
+  readonly question: string;
+  readonly answer: string;
+}
+
+/** The previous answer is cut to this length before it is sent. */
+export const MAX_PREVIOUS_ANSWER = 1_200;
+
 export interface AskRequest {
   readonly question: string;
   readonly agent?: AgentId;
+  readonly previous?: Exchange;
 }
 
 /** One server-sent event from the Worker, sent as `data: <json>\n\n`. */

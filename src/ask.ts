@@ -5,7 +5,7 @@
 import { API_BASE, API_ROUTES } from "./config";
 import type { AgentId } from "./data/agents";
 import { corpus } from "./data/profile";
-import { decodeEvents, NO_MATCH, type AskEvent, type AskRequest } from "./protocol";
+import { decodeEvents, MAX_PREVIOUS_ANSWER, NO_MATCH, type AskEvent, type AskRequest, type Exchange } from "./protocol";
 import { buildIndex, retrieve } from "./retrieval";
 
 let localIndex: ReturnType<typeof buildIndex> | undefined;
@@ -15,12 +15,13 @@ export const liveAnswers = (): boolean => API_BASE !== "";
 /** What `ask` yields: the Worker's events, plus `offline` when it answers from the page instead. */
 export type AnswerEvent = AskEvent | { readonly type: "offline" };
 
-export async function* ask(question: string, agent: AgentId | undefined, signal: AbortSignal): AsyncGenerator<AnswerEvent> {
+/** `previous` is the exchange before this question, so a follow-up has context. */
+export async function* ask(question: string, agent: AgentId | undefined, signal: AbortSignal, previous?: Exchange): AsyncGenerator<AnswerEvent> {
   if (!liveAnswers()) {
-    yield* askOffline(question);
+    yield* askOffline(question, previous?.question);
     return;
   }
-  yield* fallBack(live(question, agent, signal), question);
+  yield* fallBack(live(question, agent, signal, previous), question, previous?.question);
 }
 
 /**
@@ -28,7 +29,7 @@ export async function* ask(question: string, agent: AgentId | undefined, signal:
  * anything (the model's free allowance used up, the Worker unreachable), says
  * so and answers from the page instead. A failure mid-answer stays an error.
  */
-export async function* fallBack(events: AsyncIterable<AskEvent>, question: string): AsyncGenerator<AnswerEvent> {
+export async function* fallBack(events: AsyncIterable<AskEvent>, question: string, earlier?: string): AsyncGenerator<AnswerEvent> {
   let spoke = false;
   const held: AskEvent[] = [];
   try {
@@ -39,7 +40,7 @@ export async function* fallBack(events: AsyncIterable<AskEvent>, question: strin
           return;
         }
         yield { type: "offline" };
-        yield* askOffline(question);
+        yield* askOffline(question, earlier);
         return;
       }
       if (e.type === "sources" && !spoke) {
@@ -53,12 +54,16 @@ export async function* fallBack(events: AsyncIterable<AskEvent>, question: strin
   } catch (err) {
     if (spoke || (err instanceof DOMException && err.name === "AbortError")) throw err;
     yield { type: "offline" };
-    yield* askOffline(question);
+    yield* askOffline(question, earlier);
   }
 }
 
-async function* live(question: string, agent: AgentId | undefined, signal: AbortSignal): AsyncGenerator<AskEvent> {
-  const body: AskRequest = agent ? { question, agent } : { question };
+async function* live(question: string, agent: AgentId | undefined, signal: AbortSignal, previous?: Exchange): AsyncGenerator<AskEvent> {
+  const body: AskRequest = {
+    question,
+    ...(agent ? { agent } : {}),
+    ...(previous ? { previous: { question: previous.question, answer: previous.answer.slice(0, MAX_PREVIOUS_ANSWER) } } : {}),
+  };
   const res = await fetch(`${API_BASE}${API_ROUTES.ask}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -81,9 +86,9 @@ async function* live(question: string, agent: AgentId | undefined, signal: Abort
   }
 }
 
-export function* askOffline(question: string): Generator<AskEvent> {
+export function* askOffline(question: string, earlier?: string): Generator<AskEvent> {
   localIndex ??= buildIndex(corpus());
-  const hits = retrieve(localIndex, question, 3);
+  const hits = retrieve(localIndex, question, 3, earlier);
   yield { type: "sources", ids: hits.map((h) => h.doc.id) };
   if (hits.length === 0) {
     yield { type: "text", text: NO_MATCH };

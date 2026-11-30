@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 ALLOWED_ORIGINS = "https://nel349.github.io,http://localhost:5173"
 # Who answers: "workers-ai" (free daily allocation, no key) or "claude" (needs ANTHROPIC_API_KEY).
 PROVIDER = "workers-ai"
-AI_MODEL = "@cf/ibm-granite/granite-4.0-h-micro"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 CLAUDE_MODEL = "claude-opus-5-5"
 
 # Workers AI, through the Worker's own binding.

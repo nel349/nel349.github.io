@@ -30,6 +30,14 @@ describe("askOffline", () => {
   });
 });
 
+describe("askOffline follow-ups", () => {
+  test("a follow-up quotes the passages about the question before it", () => {
+    const first = [...askOffline("is that it?", "What is Bench?")][0];
+    if (first?.type !== "sources") throw new Error("expected sources first");
+    expect(first.ids[0]).toBe("project:bench");
+  });
+});
+
 describe("fallBack: a live answer that fails before it starts comes from the page", () => {
   async function collect(events: AskEvent[]): Promise<AnswerEvent[]> {
     async function* source() {

@@ -11,6 +11,7 @@ import { findProject } from "./data/profile";
 import { el, must, prefersReducedMotion, sleep } from "./dom";
 import { ROUNDS, anotherRound, commit, pickFighters, randomMove, score, verify, type Move } from "./fight";
 import { markFor, project } from "./marks";
+import type { Exchange } from "./protocol";
 import { sourceLinks } from "./sources";
 import { afterEpisode, caseStudyOf, contact, eggReply, episodeList, experience, help, projectDetail, projectList, skillList, timecode, whoami, type Block, type Piece } from "./terminal";
 
@@ -171,6 +172,8 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
   let back = 0;
   let busy: AbortController | undefined;
   let started = false;
+  /** The last question answered and its answer, sent with the next question. */
+  let lastExchange: Exchange | undefined;
 
   const mode = must("#console-mode");
   mode.replaceChildren(document.createTextNode(liveAnswers() ? "live" : "offline"), el("span", "mode-more", liveAnswers() ? " · an AI model, from this page" : " · answers from this page"));
@@ -312,13 +315,22 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
     s.text.classList.add("typing");
     signal.spin(s.mark);
     let sources: readonly string[] = [];
+    let said = "";
+    let failed = false;
     try {
-      for await (const e of ask(question, who, abort)) {
+      for await (const e of ask(question, who, abort, lastExchange)) {
         if (e.type === "sources") sources = e.ids;
         else if (e.type === "offline") s.role.textContent = "live answers are resting · quoting this page";
-        else if (e.type === "text") await typeOut(s.text, e.text, abort);
-        else if (e.type === "error") err(e.message);
+        else if (e.type === "text") {
+          said += e.text;
+          await typeOut(s.text, e.text, abort);
+        } else if (e.type === "error") {
+          failed = true;
+          err(e.message);
+        }
       }
+      // Only a whole answer becomes the context for the next question.
+      if (said !== "" && !failed) lastExchange = { question, answer: said };
     } catch (e) {
       if (!abort.aborted) err("The agents lost the signal. Try again.");
       console.warn(e);
@@ -411,6 +423,7 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
         return print(contact());
       case "clear":
         log.replaceChildren();
+        lastExchange = undefined;
         return;
       case "tour":
         print([{ kind: "line", tone: "dim", pieces: ["Stepping through the featured work, up top."] }]);

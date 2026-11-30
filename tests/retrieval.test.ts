@@ -81,6 +81,12 @@ describe("retrieve", () => {
     expect(ids("who is Norm?")[0]).toBe("summary");
   });
 
+  test("a follow-up is searched with the question before it", () => {
+    const after = retrieve(index, "is that it?", 5, "does he have experience with Rust?").map((h) => h.doc.id);
+    for (const id of ["project:calchas", "project:kuira", "project:armet"]) expect(after).toContain(id);
+    expect(retrieve(index, "and how do I reach him?", 5, "what is Bench?").map((h) => h.doc.id)).toContain("contact");
+  });
+
   test("a question with words searches as usual, and finds nothing when nothing matches", () => {
     expect(ids("how can I contact him")[0]).toBe("contact");
     expect(ids("zzqx vlorp")).toEqual([]);

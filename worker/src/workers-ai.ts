@@ -1,4 +1,4 @@
-// The Workers AI path for /v1/ask, the default: a small open model on
+// The Workers AI path for /v1/ask, the default: an open model on
 // Cloudflare's own network, inside the free daily allocation. No key and no
 // SDK: the Worker's AI binding makes the call. The answer comes back whole
 // (answers are two to five sentences) and the site types it out.
@@ -28,10 +28,19 @@ export function answerText(result: unknown): string {
 /** The one model call, kept apart so the handler's tests can stand it in. */
 export type RunModel = (env: Env, messages: ReadonlyArray<{ role: "system" | "user"; content: string }>) => Promise<unknown>;
 
+/**
+ * What the model is sent. Reasoning models (gemma 4) think before answering
+ * unless told not to, and the thinking would spend the whole token cap before
+ * any answer is written; models without a thinking mode ignore the setting.
+ */
+export function modelInput(messages: ReadonlyArray<{ role: "system" | "user"; content: string }>) {
+  return { messages: [...messages], max_tokens: MAX_ANSWER_TOKENS, chat_template_kwargs: { enable_thinking: false } };
+}
+
 export const runOnWorkersAi: RunModel = (env, messages) =>
   // The binding's types key each model's input by its id; the id is a setting
   // here (AI_MODEL), so the call is typed as the default model's.
-  env.AI.run(env.AI_MODEL as "@cf/ibm-granite/granite-4.0-h-micro", { messages: [...messages], max_tokens: MAX_ANSWER_TOKENS });
+  env.AI.run(env.AI_MODEL as "@cf/ibm-granite/granite-4.0-h-micro", modelInput(messages) as AiTextGenerationInput);
 
 export function workersAiAnswer(run: RunModel = runOnWorkersAi): AnswerFn {
   return async function* (input, env) {

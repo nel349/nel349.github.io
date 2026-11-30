@@ -120,10 +120,13 @@ export function buildIndex(docs: readonly Passage[]): Index {
 export const GENERAL = "summary";
 
 /**
- * The passages to answer from. A question with no words left to search on,
- * such as "who is he?", is about him in general and gets the general passage.
+ * The passages to answer from. A follow-up is searched together with the
+ * question before it, so "is that it?" after a question about Rust finds the
+ * Rust passages again. A question with no words left to search on, such as
+ * "who is he?", is about him in general and gets the general passage.
  */
-export function retrieve(index: Index, query: string, limit = 4): Hit[] {
+export function retrieve(index: Index, question: string, limit = 4, earlier?: string): Hit[] {
+  const query = earlier ? `${question} ${earlier}` : question;
   if (tokenize(query).length > 0) return search(index, query, limit);
   const general = index.docs.find((d) => d.id === GENERAL);
   return general ? [{ doc: general, score: 0 }] : [];

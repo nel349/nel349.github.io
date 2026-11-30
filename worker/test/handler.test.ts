@@ -67,6 +67,14 @@ describe("/v1/ask", () => {
     expect(answer.calls).toHaveLength(0);
   });
 
+  test("a follow-up is searched with the question before it, and the model sees that exchange", async () => {
+    const answer = recordingAnswer(["More on Bench."]);
+    const previous = { question: "What is Bench?", answer: "A benchmark for AI agents." };
+    await (await handle(ask({ question: "is that it?", previous }), env(), answer.fn)).text();
+    expect(answer.calls[0]!.passages[0]!.id).toBe("project:bench");
+    expect(answer.calls[0]!.previous).toEqual(previous);
+  });
+
   test("defaults to the host agent", async () => {
     const answer = recordingAnswer(["hi"]);
     await (await handle(ask({ question: "who is he" }), env(), answer.fn)).text();
@@ -116,6 +124,10 @@ describe("/v1/ask", () => {
       [{ question: "hi", agent: "nobody" }],
       [{ question: "hi" }, "text/plain"],
       [{ question: "y".repeat(3000) }],
+      [{ question: "z".repeat(400), previous: { question: "q".repeat(400), answer: "a".repeat(4000) } }],
+      [{ question: "hi", previous: "what is Bench?" }],
+      [{ question: "hi", previous: { question: "what is Bench?" } }],
+      [{ question: "hi", previous: { question: "what is Bench?", answer: "b".repeat(1201) } }],
     ];
     for (const [body, type] of cases) {
       const res = await handle(ask(body, type ? { type } : {}), env(), recordingAnswer([]).fn);

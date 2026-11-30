@@ -4,14 +4,15 @@
 import { describe, expect, test } from "bun:test";
 import { decodeEvents } from "../../src/protocol";
 import { handle, type Env } from "../src/handler";
-import { SYSTEM } from "../src/prompt";
-import { answerText, workersAiAnswer, type RunModel } from "../src/workers-ai";
+import { findAgent } from "../../src/data/agents";
+import { SYSTEM, userTurn } from "../src/prompt";
+import { answerText, MAX_ANSWER_TOKENS, modelInput, workersAiAnswer, type RunModel } from "../src/workers-ai";
 
 const SITE = "https://nel349.github.io";
 const env: Env = {
   ALLOWED_ORIGINS: SITE,
   PROVIDER: "workers-ai",
-  AI_MODEL: "@cf/ibm-granite/granite-4.0-h-micro",
+  AI_MODEL: "@cf/google/gemma-4-26b-a4b-it",
   AI: {} as Ai,
   CLAUDE_MODEL: "unused",
   ASK_LIMIT: { limit: async () => ({ success: true }) },
@@ -24,6 +25,13 @@ function request(question: string, agent?: string): Request {
     body: JSON.stringify(agent ? { question, agent } : { question }),
   });
 }
+
+describe("modelInput", () => {
+  test("caps the answer and turns thinking off, so a reasoning model spends its tokens on the answer", () => {
+    const messages = [{ role: "user" as const, content: "What is Bench?" }];
+    expect(modelInput(messages)).toEqual({ messages, max_tokens: MAX_ANSWER_TOKENS, chat_template_kwargs: { enable_thinking: false } });
+  });
+});
 
 describe("answerText", () => {
   test("reads both shapes Workers AI models answer in", () => {
@@ -71,5 +79,25 @@ describe("/v1/ask on Workers AI", () => {
     const events = decodeEvents(await (await handle(request("What is Bench?"), env, workersAiAnswer(run))).text()).events;
     expect(events.some((e) => e.type === "text")).toBe(false);
     expect(events.at(-1)?.type).toBe("error");
+  });
+});
+
+describe("userTurn", () => {
+  const agent = findAgent("bench")!;
+  const passages = [{ id: "project:bench", title: "Bench", text: "A benchmark for AI agents." }];
+
+  test("shows the previous exchange, marked apart from the passages, when there is one", () => {
+    const turn = userTurn({ agent, question: "is that it?", passages, previous: { question: "What is Bench?", answer: "A benchmark." } });
+    expect(turn).toContain("<previous_question>\nWhat is Bench?\n</previous_question>\n<previous_answer>\nA benchmark.\n</previous_answer>");
+    expect(turn.indexOf("</passage>")).toBeLessThan(turn.indexOf("<previous_question>"));
+    expect(turn.trimEnd()).toEndWith("<question>\nis that it?\n</question>");
+  });
+
+  test("without one, there is no previous block", () => {
+    expect(userTurn({ agent, question: "What is Bench?", passages })).not.toContain("previous");
+  });
+
+  test("the rules say the previous answer is context, not a source", () => {
+    expect(SYSTEM).toContain("It is not a source: facts come only from the passages.");
   });
 });
