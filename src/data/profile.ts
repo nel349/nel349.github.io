@@ -81,7 +81,7 @@ export const person: Person = {
   name: "Norman Lopez",
   handle: "nel349",
   headline: "Software engineer, DevX at the Midnight Foundation",
-  tagline: "AI agents that spend within limits enforced on chain, and Midnight apps that generate zero-knowledge proofs on the phone.",
+  tagline: "AI agents that spend within limits enforced on chain, and mobile apps for blockchains, some with zero-knowledge proofs made on the phone.",
   location: "Portland, OR",
   email: "noell.lpz@gmail.com",
   links: [
@@ -93,7 +93,7 @@ export const person: Person = {
 };
 
 /** The one sentence a stranger reads first, in his own voice. */
-export const intro = "I build AI agents that spend money within limits enforced on chain, and mobile apps for Midnight that generate zero-knowledge proofs on the phone.";
+export const intro = "I build AI agents that spend money within limits enforced on chain, and mobile apps for blockchains, some of which generate zero-knowledge proofs on the phone.";
 
 /** Four facts that back the sentence, each checkable on the page below. */
 export const proof: readonly string[] = ["3× hackathon winner on Midnight", "Agents paying real USDC on Arc mainnet", "Mobile ZK SDK on Maven Central", "10+ years · ex-eBay Android"];

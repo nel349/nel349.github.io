@@ -37,6 +37,8 @@ describe("search", () => {
     expect(topId("penalty shootout with commit reveal")).toBe("project:kicks");
     expect(topId("proof of development pods on Monad")).toBe("project:pod");
     expect(topId("RAG")).toBe("project:portfolio");
+    const rust = search(index, "does he have experience with Rust?", 5).map((h) => h.doc.id);
+    for (const id of ["project:calchas", "project:kuira", "project:armet"]) expect(rust).toContain(id);
     expect(topId("does he use retrieval augmented generation?")).toBe("project:portfolio");
   });
 

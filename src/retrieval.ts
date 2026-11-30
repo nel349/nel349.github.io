@@ -129,8 +129,13 @@ export function retrieve(index: Index, query: string, limit = 4): Hit[] {
   return general ? [{ doc: general, score: 0 }] : [];
 }
 
+// Words that ask about him in general. In "experience with Rust" the subject
+// is Rust, so they are dropped from a question that has other words to search on.
+const GENERIC = /\bexperienced?\b/gi;
+
 export function search(index: Index, query: string, limit = 4): Hit[] {
-  const terms = [...new Set(tokenize(query))];
+  const specific = tokenize(query.replace(GENERIC, " "));
+  const terms = [...new Set(specific.length > 0 ? specific : tokenize(query))];
   if (terms.length === 0) return [];
   const n = index.docs.length;
   const hits: Hit[] = [];
