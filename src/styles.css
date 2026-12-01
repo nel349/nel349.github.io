@@ -303,7 +303,7 @@ img {
 .hero-text {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
 }
 /* whoami, above his name: typed once as the page opens */
 .boot {
@@ -366,13 +366,14 @@ img {
 
 .hero h1 {
   margin: 0;
-  font: 200 clamp(84px, 13vw, 184px) / 0.84 var(--display);
+  /* Narrower or shorter windows get a smaller name, so the proof under it stays in view. */
+  font: 200 clamp(84px, min(13vw, 16svh), 184px) / 0.84 var(--display);
   text-transform: uppercase;
   letter-spacing: -0.005em;
 }
 .hero-line {
   margin: 0;
-  max-width: 30ch;
+  max-width: 34ch;
   font: 300 clamp(19px, 1.9vw, 26px) / 1.42 var(--body);
   color: #e2e4ec;
   text-wrap: pretty;

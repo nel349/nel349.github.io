@@ -70,7 +70,12 @@ describe("destination", () => {
     for (const line of ["what is Kuira?", "@mandate how is the limit enforced?", "fight", "experience", "projects zk", "agents 2"]) expect(destination(line)).toEqual({ kind: "terminal", show: true });
   });
 
-  test("the tour runs in the terminal but stays at the 3D panel it steps through", () => {
+  test("the tour and draw run in the terminal but stay at the 3D panel", () => {
     expect(destination("tour")).toEqual({ kind: "terminal", show: false });
+    expect(destination("draw afl")).toEqual({ kind: "terminal", show: false });
+  });
+
+  test("every featured project can be drawn from the bar", () => {
+    expect(suggestions("draw").map((s) => s.run)).toContain("draw bench");
   });
 });

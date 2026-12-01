@@ -3,7 +3,7 @@
 // question instead of a command gets it asked.
 
 import { agents, type AgentId } from "./data/agents";
-import { projects } from "./data/profile";
+import { featured, projects } from "./data/profile";
 
 export type Command =
   | { readonly kind: "help" }
@@ -16,6 +16,7 @@ export type Command =
   | { readonly kind: "agents"; readonly episode: number | undefined }
   | { readonly kind: "ask"; readonly agent: AgentId | undefined; readonly question: string }
   | { readonly kind: "tour" }
+  | { readonly kind: "draw"; readonly projectId: string }
   | { readonly kind: "fight"; readonly args: readonly string[] }
   | { readonly kind: "egg"; readonly egg: Egg }
   | { readonly kind: "clear" }
@@ -44,6 +45,7 @@ export const HELP: readonly CommandHelp[] = [
   { usage: "skills", about: "what he works with" },
   { usage: "contact", about: "email and links" },
   { usage: "tour", about: "step through the featured work in the 3D panel" },
+  { usage: "draw <project>", about: "show one featured project in the 3D panel" },
   { usage: "clear", about: "clear the screen" },
 ];
 
@@ -87,6 +89,8 @@ export function parse(line: string): Command {
     }
     case "open":
       return parseOpen(args);
+    case "draw":
+      return parseDraw(args);
     case "agents": {
       if (args === "") return { kind: "agents", episode: undefined };
       const n = Number(args);
@@ -104,12 +108,27 @@ export function parse(line: string): Command {
   }
 }
 
-function parseOpen(args: string): Command {
+/** A project by its id or the start of its name, ignoring case and punctuation. */
+function named(args: string): (typeof projects)[number] | undefined {
   const wanted = normalise(args);
-  if (wanted === "") return { kind: "error", message: "open which project? type projects" };
-  const match = projects.find((p) => normalise(p.id) === wanted || normalise(p.name).startsWith(wanted));
+  return projects.find((p) => normalise(p.id) === wanted || normalise(p.name).startsWith(wanted));
+}
+
+function parseOpen(args: string): Command {
+  if (normalise(args) === "") return { kind: "error", message: "open which project? type projects" };
+  const match = named(args);
   if (!match) return { kind: "error", message: `no project named "${args}". type projects` };
   return { kind: "open", projectId: match.id };
+}
+
+function parseDraw(args: string): Command {
+  const drawable = featured().map((p) => p.id);
+  const choices = `draw one of: ${drawable.join(", ")}`;
+  if (normalise(args) === "") return { kind: "error", message: `draw which project? ${choices}` };
+  const match = named(args);
+  if (!match) return { kind: "error", message: `no project named "${args}". ${choices}` };
+  if (!drawable.includes(match.id)) return { kind: "error", message: `${match.id} has no sculpture in the 3D panel. ${choices}` };
+  return { kind: "draw", projectId: match.id };
 }
 
 function parseAsk(args: string): Command {

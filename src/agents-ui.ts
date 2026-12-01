@@ -39,6 +39,8 @@ export const PAUSE = 0.6;
 export interface AgentsUiOptions {
   /** Step through the featured work in the 3D panel. */
   onTour(): void;
+  /** Show one featured project in the 3D panel. */
+  onDraw(projectId: string): void;
 }
 
 export interface AgentsUi {
@@ -434,6 +436,12 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
         print([{ kind: "line", tone: "dim", pieces: ["Stepping through the featured work, up top."] }]);
         options.onTour();
         return;
+      case "draw": {
+        const p = findProject(cmd.projectId)!;
+        print([{ kind: "line", tone: "dim", pieces: [`Drawing ${p.name}, up top.`] }]);
+        options.onDraw(p.id);
+        return;
+      }
       case "open": {
         const p = findProject(cmd.projectId)!;
         const href = caseStudyOf(p);

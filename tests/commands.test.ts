@@ -28,6 +28,16 @@ describe("parse", () => {
     expect(parse("open").kind).toBe("error");
   });
 
+  test("draw takes a featured project, the ones the 3D panel has a sculpture for", () => {
+    expect(parse("draw bench")).toEqual({ kind: "draw", projectId: "bench" });
+    expect(parse("DRAW Kuira SDK")).toEqual({ kind: "draw", projectId: "kuira" });
+    const notFeatured = parse("draw calchas");
+    expect(notFeatured.kind).toBe("error");
+    if (notFeatured.kind === "error") expect(notFeatured.message).toContain("bench");
+    expect(parse("draw").kind).toBe("error");
+    expect(parse("draw nothing-here").kind).toBe("error");
+  });
+
   test("agents takes an optional positive episode number", () => {
     expect(parse("agents")).toEqual({ kind: "agents", episode: undefined });
     expect(parse("talk 2")).toEqual({ kind: "agents", episode: 2 });

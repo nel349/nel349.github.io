@@ -4,7 +4,7 @@
 
 import { parse } from "./commands";
 import { episodes, projectOf, type AgentId } from "./data/agents";
-import { findProject, projects, shortName } from "./data/profile";
+import { featured, findProject, projects, shortName } from "./data/profile";
 import { FIGHTERS } from "./fight";
 import { caseStudyOf } from "./terminal";
 
@@ -37,6 +37,7 @@ const CATALOG: readonly Suggestion[] = [
   { run: "skills", about: "what he works with" },
   { run: "contact", about: "email and links" },
   { run: "tour", about: "step through the featured work in the 3D panel" },
+  ...featured().map((p) => ({ run: `draw ${p.id}`, about: `${shortName(p)} in the 3D panel` })),
 ];
 
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9@ ]/g, "").replace(/\s+/g, " ").trim();
@@ -76,7 +77,7 @@ export function suggestions(text: string): Suggestion[] {
 /**
  * Where a row the visitor chose takes them. A featured project goes straight
  * to its case study; everything else runs in the agents terminal, which comes
- * into view, except the tour, which steps through the 3D panel up top.
+ * into view, except the tour and draw, which show the 3D panel up top.
  */
 export type Destination = { readonly kind: "go"; readonly href: string } | { readonly kind: "terminal"; readonly show: boolean };
 
@@ -86,5 +87,5 @@ export function destination(line: string): Destination {
     const href = caseStudyOf(findProject(cmd.projectId)!);
     if (href) return { kind: "go", href };
   }
-  return { kind: "terminal", show: cmd.kind !== "tour" };
+  return { kind: "terminal", show: cmd.kind !== "tour" && cmd.kind !== "draw" };
 }

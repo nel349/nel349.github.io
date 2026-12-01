@@ -84,6 +84,12 @@ function route(): void {
   else if (wasCase) window.scrollTo({ top: 0 });
 }
 
+/** Up to the 3D panel, from a case study too. */
+function toPanel(): void {
+  if (!must<HTMLElement>("#case").hidden) location.hash = "#";
+  else window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "instant" : "smooth" });
+}
+
 // ── boot ────────────────────────────────────────────────────────────────────
 
 function supports3D(): boolean {
@@ -109,8 +115,13 @@ async function main(): Promise<void> {
   agentsUi = createAgentsUi({
     onTour() {
       cycling = true;
-      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "instant" : "smooth" });
+      toPanel();
       move({ type: "next" });
+    },
+    onDraw(id) {
+      cycling = false; // the visitor chose one: keep it up
+      toPanel();
+      move({ type: "go", index: FEATURED.findIndex((p) => p.id === id) });
     },
   });
   createSlash(agentsUi);
