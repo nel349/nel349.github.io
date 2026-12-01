@@ -4,8 +4,8 @@
 
 import { applyFilter, filterOptions, type Filter } from "./catalog";
 import { agentFor, findAgent } from "./data/agents";
-import { KIND_LABEL, education, featured, intro, person, projects, proof, roles, shortName, skills, wins, type Link, type Project, type Shot } from "./data/profile";
-import { el, must } from "./dom";
+import { KIND_LABEL, education, featured, intro, person, projects, proof, roles, shortName, skills, wins, type Link, type Project, type RunLog, type Shot } from "./data/profile";
+import { el, must, prefersReducedMotion } from "./dom";
 import { projectHref, sectionHref } from "./route";
 
 const num = (i: number): string => String(i + 1).padStart(2, "0");
@@ -44,6 +44,56 @@ function intentDiagram(): HTMLElement {
   return box;
 }
 
+/** How long each line of a run log waits before the next one shows. */
+const RUN_STEP_MS = 420;
+
+/** A run of the project, step by step, in the terminal's type. */
+function runLog(r: RunLog): HTMLElement {
+  const box = el("div", "run-log");
+  const head = el("p", "run-head");
+  head.append(el("span", "", `Run log · ${r.where}`), el("span", "run-hint", "replays when it scrolls into view"));
+  const ol = el("ol", "run-lines", "", { "aria-label": `A run of it on ${r.where}` });
+  const cmd = el("li", "run-cmd");
+  cmd.append(el("span", "run-ps", "›", { "aria-hidden": "true" }), document.createTextNode(` ${r.command}`));
+  ol.append(cmd);
+  for (const s of r.steps) {
+    const li = el("li", `run-step${s.ok ? "" : " refused"}`);
+    const result = s.href ? el("a", "run-result", s.result, { href: s.href, target: "_blank", rel: "noopener noreferrer" }) : el("span", "run-result", s.result);
+    li.append(el("span", "run-verb", s.verb), el("span", "run-what", s.what), result);
+    ol.append(li);
+  }
+  box.append(head, ol);
+  return box;
+}
+
+/** Each time a run log comes into view, its lines show again one after another. */
+function replay(logs: readonly HTMLElement[]): void {
+  if (prefersReducedMotion() || logs.length === 0) return;
+  const timers = new Map<Element, number[]>();
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        for (const t of timers.get(e.target) ?? []) clearTimeout(t);
+        const lines = [...e.target.querySelectorAll("li")];
+        if (!e.isIntersecting) {
+          // Off screen: hide the lines again, ready for the next time.
+          for (const li of lines) li.classList.remove("shown");
+          continue;
+        }
+        timers.set(
+          e.target,
+          lines.map((li, i) => window.setTimeout(() => li.classList.add("shown"), 200 + i * RUN_STEP_MS)),
+        );
+      }
+    },
+    { threshold: 0.6 },
+  );
+  for (const log of logs) {
+    log.classList.add("replays");
+    seen.observe(log);
+  }
+}
+
 // ── hero ────────────────────────────────────────────────────────────────────
 
 export function renderHero(): void {
@@ -63,8 +113,8 @@ export function renderFeatured(): void {
       const f = p.feature!;
       const art = el("article", "feature", "", { id: `feature-${p.id}` });
       const text = el("div", "feature-text");
-      const proofList = el("ul", "proof");
-      for (const fact of f.proof) proofList.append(el("li", "", fact));
+      const proofList = f.run ? runLog(f.run) : el("ul", "proof");
+      if (!f.run) for (const fact of f.proof) proofList.append(el("li", "", fact));
       const links = el("div", "chip-row");
       links.append(el("a", "chip solid", "Case study →", { href: projectHref(p.id) }), ...p.links.map((l) => outbound(l)));
       const title = el("h3", "feature-name");
@@ -76,6 +126,7 @@ export function renderFeatured(): void {
       return art;
     }),
   );
+  replay([...document.querySelectorAll<HTMLElement>("#featured .run-log")]);
   must("#all-link").textContent = `All ${projects.length} projects →`;
 }
 

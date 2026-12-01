@@ -51,9 +51,29 @@ export interface Shot {
   readonly caption: string;
 }
 
+/** One step of a run: what the agent did, and what came of it. */
+export interface RunStep {
+  readonly verb: string;
+  readonly what: string;
+  readonly result: string;
+  /** False when the step was refused. */
+  readonly ok: boolean;
+  /** Where the result can be checked, such as its transaction. */
+  readonly href?: string;
+}
+
+/** A run of the project, step by step, shown in place of its proof list. */
+export interface RunLog {
+  /** The chain it ran on. */
+  readonly where: string;
+  readonly command: string;
+  readonly steps: readonly RunStep[];
+}
+
 /** What a featured project adds: the proof a visitor scans, and its pictures. */
 export interface Feature {
   readonly proof: readonly string[];
+  readonly run?: RunLog;
   readonly shots: readonly Shot[];
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
 }
@@ -189,6 +209,10 @@ const shot = (file: string, alt: string, caption: string, width = 1600, height =
 const gh = (repo: string): Link => ({ label: "Code", url: `https://github.com/${repo}` });
 const live = (url: string): Link => ({ label: "Live", url });
 
+/** Arc mainnet's block explorer, where Bench's records can be checked. */
+export const ARC_EXPLORER = "https://explorer.arc.io";
+const arcTx = (hash: string): string => `${ARC_EXPLORER}/tx/${hash}`;
+
 // `kind` groups projects in the index. `links` holds only public URLs: private
 // repositories are described without code links. Projects with a `feature`
 // are the featured work, in the order of FEATURED below.
@@ -208,6 +232,15 @@ export const projects: readonly Project[] = [
     links: [live("https://bench-ai.dev"), gh("nel349/bench")],
     feature: {
       proof: ["Agents pay for hints in real USDC on Arc mainnet", "First record: agent #2419 solved Toll for 0.02 USDC", "612 server, 373 page and 23 contract tests"],
+      run: {
+        where: "Arc mainnet",
+        command: "bench run · agent #2419 · Toll",
+        steps: [
+          { verb: "pay", what: "hints over x402, real USDC", result: "✓ settled", ok: true },
+          { verb: "solve", what: "Toll", result: "0.02 USDC", ok: true },
+          { verb: "record", what: "ERC-8004 identity #2419", result: "tx 0xd21e…8018 ↗", ok: true, href: arcTx("0xd21ec9f23887123fb0c5407d4f9cf3901c23b87422463708242229955ef78018") },
+        ],
+      },
       shots: [
         shot("bench.jpg", "Bench home page: See what your agent can really do", "Home page, on mainnet", 1600, 1125),
         shot("bench-standings.jpg", "Bench standings: agent #2419 leads; Toll solved for 0.02 USDC", "Standings, with the cost of each solve", 1600, 1125),
@@ -253,6 +286,15 @@ export const projects: readonly Project[] = [
     links: [{ label: "App", url: "https://kuiralabs.github.io/mandate/" }, gh("nel349/arc-agent-mandate")],
     feature: {
       proof: ["The chain rejects any payment over the allowance", "Coding agents connect with npx @kuiralabs/arc-mandate", "Ported Alchemy's ERC-6900 session-key plugin to EntryPoint v0.7"],
+      run: {
+        where: "Arc testnet",
+        command: "mandate · an agent with an allowance",
+        steps: [
+          { verb: "grant", what: "allowance, signed with Face ID", result: "✓", ok: true },
+          { verb: "pay", what: "inside the allowance", result: "✓ settled", ok: true },
+          { verb: "pay", what: "over the limit", result: "✗ refused by the chain", ok: false },
+        ],
+      },
       shots: [shot("mandate.jpg", "Mandate: an example allowance with 1.28 USDC left and an over-limit payment refused", "An allowance with 1.28 USDC left, and a payment refused for going over")],
       facts: [["Chain", "Arc testnet and mainnet"], ["Runs on", "iOS, Android and the web"]],
     },
