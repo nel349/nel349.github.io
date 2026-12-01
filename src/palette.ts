@@ -3,9 +3,10 @@
 // typed first (as a question or a command), then the commands that match.
 
 import { parse } from "./commands";
-import { episodes, type AgentId } from "./data/agents";
-import { projects, shortName } from "./data/profile";
+import { episodes, projectOf, type AgentId } from "./data/agents";
+import { findProject, projects, shortName } from "./data/profile";
 import { FIGHTERS } from "./fight";
+import { caseStudyOf } from "./terminal";
 
 export interface Suggestion {
   /** What the row shows, and what it runs. */
@@ -51,7 +52,15 @@ export function suggestions(text: string): Suggestion[] {
   if (typed === "") return STARTERS.slice(0, MAX_SUGGESTIONS);
   const out: Suggestion[] = [];
   const cmd = parse(typed);
-  if (cmd.kind === "ask") out.push({ run: typed, about: `ask ${cmd.agent ?? "norm"}, in the agents terminal` });
+  if (cmd.kind === "ask") {
+    out.push({ run: typed, about: `ask ${cmd.agent ?? "norm"}, in the agents terminal` });
+    // Then what else that agent can show: its project, and a fight.
+    const pid = cmd.agent && projectOf(cmd.agent);
+    for (const run of cmd.agent ? [`open ${pid}`, `fight ${cmd.agent}`] : []) {
+      const c = CATALOG.find((c) => c.run === run);
+      if (c) out.push(c);
+    }
+  }
   else if (cmd.kind !== "error" && cmd.kind !== "empty") out.push({ run: typed, about: "run it" });
   const q = squash(typed);
   // Commands that start with what was typed first, then ones that contain it anywhere.
@@ -62,4 +71,20 @@ export function suggestions(text: string): Suggestion[] {
     if (!out.some((o) => o.run === c.run)) out.push(c);
   }
   return out;
+}
+
+/**
+ * Where a row the visitor chose takes them. A featured project goes straight
+ * to its case study; everything else runs in the agents terminal, which comes
+ * into view, except the tour, which steps through the 3D panel up top.
+ */
+export type Destination = { readonly kind: "go"; readonly href: string } | { readonly kind: "terminal"; readonly show: boolean };
+
+export function destination(line: string): Destination {
+  const cmd = parse(line);
+  if (cmd.kind === "open") {
+    const href = caseStudyOf(findProject(cmd.projectId)!);
+    if (href) return { kind: "go", href };
+  }
+  return { kind: "terminal", show: cmd.kind !== "tour" };
 }

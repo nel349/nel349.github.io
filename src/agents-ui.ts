@@ -46,6 +46,8 @@ export interface AgentsUi {
   start(): void;
   /** Put a question to an agent in the prompt, ready to send. */
   prefill(agent: AgentId, question: string): void;
+  /** Run a line from the command bar, as if typed here. */
+  exec(line: string): void;
 }
 
 // ── marks and the signal line ───────────────────────────────────────────────
@@ -53,13 +55,13 @@ export interface AgentsUi {
 const MARK_PX = 40;
 const REST_YAW = 0.5;
 
-interface MarkView {
+export interface MarkView {
   readonly canvas: HTMLCanvasElement;
   readonly agent: AgentId;
   yaw: number;
 }
 
-function drawMark(m: MarkView): void {
+export function drawMark(m: MarkView): void {
   const ctx = m.canvas.getContext("2d");
   if (!ctx) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -542,6 +544,10 @@ export function createAgentsUi(options: AgentsUiOptions): AgentsUi {
       started = true; // the visitor came with a question: don't play over it
       input.value = `@${agent} ${question}`;
       input.focus({ preventScroll: true });
+    },
+    exec(line) {
+      started = true; // the visitor chose something: don't play the opening over it
+      void run(line);
     },
   };
 }

@@ -240,6 +240,47 @@ img {
   color: var(--ink);
   border-bottom-color: var(--accent-ink);
 }
+/* Under each nav item, the command that shows the same thing. */
+.nav-link {
+  position: relative;
+  padding: 10px 0 22px;
+}
+.nav-cmd {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.slash-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 400 11px/1 var(--mono);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.slash-open:hover {
+  color: var(--ink);
+}
+.slash-open kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: 500 12px/1 var(--mono);
+  color: var(--ink);
+}
 .pill {
   min-height: 40px;
   font-size: 11px;
@@ -459,6 +500,90 @@ body.has-3d .panel canvas {
   content: "—";
   color: var(--accent-ink);
 }
+/* A run of the project, in the terminal's type, in place of its proof list. */
+.run-log {
+  max-width: 520px;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(169, 157, 255, 0.45);
+  background: var(--raise);
+  font: 400 12.5px/1.5 var(--mono);
+}
+.run-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.run-hint {
+  display: none;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.run-log.replays .run-hint {
+  display: inline;
+}
+.run-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.run-cmd {
+  color: var(--ink);
+}
+.run-ps {
+  color: var(--accent-ink);
+}
+.run-step {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--muted);
+}
+.run-verb {
+  color: var(--soft);
+}
+/* Dots lead the eye from what was done to what came of it. */
+.run-what {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.run-what::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.22);
+  transform: translateY(-4px);
+}
+.run-result {
+  color: var(--ink);
+  white-space: nowrap;
+}
+a.run-result {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+.run-step.refused .run-result {
+  color: #ff9d8a;
+}
+.run-log.replays li {
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.run-log.replays li:not(.shown) {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
 .stack {
   margin: 4px 0 2px;
   font: 400 12px/1.6 var(--mono);
@@ -779,6 +904,102 @@ body.has-3d .panel canvas {
 .ask-mode {
   margin: 14px 0 0;
   font: 400 12px/1.5 var(--mono);
+  color: var(--dim);
+}
+
+/* the command bar */
+.slash {
+  width: min(720px, calc(100vw - 2 * var(--gutter)));
+  max-width: none;
+  margin: min(170px, 14vh) auto auto;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgba(169, 157, 255, 0.7);
+  background: rgba(10, 11, 16, 0.97);
+  color: var(--ink);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.8),
+    0 0 80px rgba(139, 123, 255, 0.12);
+}
+.slash::backdrop {
+  background: rgba(2, 3, 5, 0.72);
+  backdrop-filter: blur(3px);
+}
+.slash[open] {
+  animation: rise 0.2s ease both;
+}
+.slash-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.slash-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.slash-ps {
+  flex: none;
+  font: 400 14px/1 var(--mono);
+  color: var(--accent-ink);
+}
+#slash-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: 400 16px/1.4 var(--mono);
+  caret-color: var(--accent-ink);
+}
+#slash-input::placeholder {
+  color: var(--dim);
+}
+.slash-list {
+  margin: 0;
+  padding: 10px 0;
+  list-style: none;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+  font: 400 13px/1.4 var(--mono);
+}
+.slash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 24px;
+  cursor: pointer;
+}
+.slash-row[aria-selected="true"] {
+  background: rgba(139, 123, 255, 0.12);
+}
+.slash-run {
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+.slash-row[aria-selected="true"] .slash-run {
+  color: var(--ink);
+}
+.slash-row[aria-selected="true"] .slash-run::before {
+  content: "↵ ";
+}
+.slash-about {
+  color: var(--muted);
+}
+.slash-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 24px;
+  border-top: 1px solid var(--line);
+  font: 400 10.5px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--dim);
 }
 
@@ -1132,6 +1353,40 @@ a.row-name:hover {
   }
   .nav-link[data-nav="work"] {
     display: none;
+  }
+  .nav-link {
+    padding: 14px 0;
+  }
+  .run-log.replays .run-hint {
+    display: none;
+  }
+  .run-step {
+    grid-template-columns: 6ch minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  .run-what::after {
+    content: none;
+  }
+  .run-result {
+    grid-column: 2;
+    white-space: normal;
+  }
+  .nav-cmd,
+  .slash-word,
+  .slash-foot {
+    display: none;
+  }
+  .slash {
+    margin-top: 12px;
+  }
+  .slash-prompt,
+  .slash-row {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .slash-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
   .hero-actions .btn {
     flex: 1 1 100%;

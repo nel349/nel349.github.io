@@ -12,6 +12,7 @@ import { agentFor } from "./data/agents";
 import { featured, findProject, shortName, KIND_LABEL } from "./data/profile";
 import { el, must, prefersReducedMotion } from "./dom";
 import { parseRoute, projectHref, type Route } from "./route";
+import { createSlash } from "./slash";
 import { renderCase, renderExperience, renderFeatured, renderHero, renderIndex } from "./views";
 
 const FEATURED = featured();
@@ -109,6 +110,7 @@ async function main(): Promise<void> {
       move({ type: "next" });
     },
   });
+  createSlash(agentsUi);
   must("#panel-ticks").replaceChildren(...ticks);
   move({ type: "go", index: 0 });
 

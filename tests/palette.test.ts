@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parse } from "../src/commands";
-import { addressee, MAX_SUGGESTIONS, suggestions } from "../src/palette";
+import { addressee, destination, MAX_SUGGESTIONS, suggestions } from "../src/palette";
 
 describe("suggestions", () => {
   test("before anything is typed, the starters", () => {
@@ -10,6 +10,12 @@ describe("suggestions", () => {
   test("a question comes first, as an ask, addressed to whoever was named", () => {
     expect(suggestions("how do the fights work")[0]).toEqual({ run: "how do the fights work", about: "ask norm, in the agents terminal" });
     expect(suggestions("@afl how do the fights work")[0]).toEqual({ run: "@afl how do the fights work", about: "ask afl, in the agents terminal" });
+  });
+
+  test("a question to an agent is followed by that agent's project and fight", () => {
+    const runs = suggestions("@afl how do the fights work").map((s) => s.run);
+    expect(runs.slice(0, 3)).toEqual(["@afl how do the fights work", "open afl", "fight afl"]);
+    expect(suggestions("@mandate how is the limit enforced?").map((s) => s.run)).toContain("open mandate");
   });
 
   test("a command comes first as itself, then the commands that start with it", () => {
@@ -47,5 +53,24 @@ describe("addressee", () => {
     expect(addressee("what is Kuira?")).toBe("norm");
     expect(addressee("fight")).toBe("norm");
     expect(addressee("@nobody hi")).toBe("norm");
+  });
+});
+
+describe("destination", () => {
+  test("a featured project opens its case study straight away", () => {
+    expect(destination("open bench")).toEqual({ kind: "go", href: "#/work/bench" });
+    expect(destination("cd afl")).toEqual({ kind: "go", href: "#/work/afl" });
+  });
+
+  test("a project without a case study prints in the terminal, which comes into view", () => {
+    expect(destination("open calchas")).toEqual({ kind: "terminal", show: true });
+  });
+
+  test("questions and other commands run in the terminal, which comes into view", () => {
+    for (const line of ["what is Kuira?", "@mandate how is the limit enforced?", "fight", "experience", "projects zk", "agents 2"]) expect(destination(line)).toEqual({ kind: "terminal", show: true });
+  });
+
+  test("the tour runs in the terminal but stays at the 3D panel it steps through", () => {
+    expect(destination("tour")).toEqual({ kind: "terminal", show: false });
   });
 });

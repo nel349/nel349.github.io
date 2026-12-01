@@ -21,10 +21,11 @@
     <header class="top">
       <a class="brand" href="#">Norman Lopez</a>
       <nav aria-label="Site">
-        <a class="nav-link" href="#work" data-nav="work">Work</a>
-        <a class="nav-link" href="#all" data-nav="all">All work</a>
-        <a class="nav-link" href="#agents" data-nav="agents">Agents</a>
-        <a class="nav-link" href="#experience" data-nav="experience">Experience</a>
+        <a class="nav-link" href="#work" data-nav="work">Work<span class="nav-cmd" aria-hidden="true">tour</span></a>
+        <a class="nav-link" href="#all" data-nav="all">All work<span class="nav-cmd" aria-hidden="true">projects</span></a>
+        <a class="nav-link" href="#agents" data-nav="agents">Agents<span class="nav-cmd" aria-hidden="true">ask</span></a>
+        <a class="nav-link" href="#experience" data-nav="experience">Experience<span class="nav-cmd" aria-hidden="true">experience</span></a>
+        <button class="slash-open" id="slash-open" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K"><kbd>/</kbd><span class="slash-word">to</span> ask</button>
         <a class="pill" id="contact-top" href="mailto:noell.lpz@gmail.com">Contact</a>
       </nav>
     </header>
@@ -115,6 +116,16 @@
 
       <article id="case" class="case" hidden></article>
     </main>
+
+    <dialog class="slash" id="slash" aria-label="Ask or run a command">
+      <form class="slash-prompt" id="slash-form" autocomplete="off">
+        <canvas class="slash-mark" id="slash-mark" aria-hidden="true"></canvas>
+        <label class="slash-ps" for="slash-input">you ›</label>
+        <input id="slash-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="ask anything, or type a command" role="combobox" aria-expanded="true" aria-controls="slash-list" aria-autocomplete="list" />
+      </form>
+      <ul class="slash-list" id="slash-list" role="listbox" aria-label="Suggestions"></ul>
+      <p class="slash-foot"><span>↑ ↓ to choose · ↵ to run · esc to close</span><span class="slash-same">the same commands as the agents terminal</span></p>
+    </dialog>
 
     <footer class="foot">
       <span>Norman Lopez · Portland, OR</span>
