@@ -2,7 +2,7 @@
 // it; keeping it pure means every command's output is tested without a page.
 
 import { HELP, type Egg } from "./commands";
-import { episodes, type AgentId } from "./data/agents";
+import { agents, episodes, type AgentId } from "./data/agents";
 import { featured, person, projects, roles, shortName, skills, type Project } from "./data/profile";
 import { projectHref } from "./route";
 
@@ -28,6 +28,19 @@ export function help(): Block[] {
 
 export function whoami(): Block[] {
   return [line("head", person.name), line(undefined, person.headline), line(undefined, person.summary), line("dim", `Based in ${person.location}.`)];
+}
+
+/** The lines above his name in the hero: whoami, run once as the page opens. */
+export function boot(): { readonly command: string; readonly rows: ReadonlyArray<readonly [string, string]> } {
+  const [role = "", ...where] = person.headline.split(", ");
+  return {
+    command: "whoami",
+    rows: [
+      ["role", `${role.toLowerCase()} · ${where.join(", ")}`],
+      ["agents", `${agents.filter((a) => a.id !== "norm").length} on the channel`],
+      ["based", person.location],
+    ],
+  };
 }
 
 export function projectList(filter: "all" | "agents" | "zk"): Block[] {

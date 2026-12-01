@@ -305,6 +305,65 @@ img {
   flex-direction: column;
   gap: 22px;
 }
+/* whoami, above his name: typed once as the page opens */
+.boot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 400 12.5px/1.5 var(--mono);
+  color: var(--muted);
+}
+.boot-cmd {
+  margin: 0;
+  color: var(--ink);
+}
+.boot-ps {
+  color: var(--accent-ink);
+}
+.boot-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.boot-row {
+  display: grid;
+  grid-template-columns: 9ch minmax(0, 1fr);
+  gap: 12px;
+}
+.boot-row dt {
+  color: var(--soft);
+}
+.boot-row dd {
+  margin: 0;
+}
+.boot-link {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+.booting .boot-row {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.booting .boot-row.shown {
+  opacity: 1;
+}
+.hero-untyped {
+  visibility: hidden;
+}
+/* No width, so the sentence wraps the same with the caret as without it. */
+.hero-line .caret {
+  display: inline-block;
+  width: 0;
+  overflow: visible;
+}
+.hero-line .caret::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--accent-ink);
+  animation: blink 1s steps(2) infinite;
+}
+
 .hero h1 {
   margin: 0;
   font: 200 clamp(84px, 13vw, 184px) / 0.84 var(--display);
@@ -400,9 +459,11 @@ body.has-3d .panel canvas {
 }
 .panel-num {
   font: 400 11px/1 var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.1em;
   color: var(--muted);
+}
+.panel-ps {
+  color: var(--accent-ink);
 }
 .panel-name {
   font: 300 30px/1 var(--display);

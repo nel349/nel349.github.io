@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { HELP, parse } from "../src/commands";
-import { episodes } from "../src/data/agents";
+import { agents, episodes } from "../src/data/agents";
 import { featured, person, projects, roles, skills } from "../src/data/profile";
-import { afterEpisode, caseStudyOf, contact, eggReply, episodeList, experience, help, projectDetail, projectList, skillList, timecode, type Block, type Piece } from "../src/terminal";
+import { afterEpisode, boot, caseStudyOf, contact, eggReply, episodeList, experience, help, projectDetail, projectList, skillList, timecode, type Block, type Piece } from "../src/terminal";
 
 const pieces = (blocks: readonly Block[]): Piece[] => blocks.flatMap((b) => (b.kind === "line" ? [...b.pieces] : b.rows.flatMap(([k, v]) => [k, v])));
 const runs = (blocks: readonly Block[]): string[] => pieces(blocks).flatMap((p) => (typeof p === "object" && "run" in p ? [p.run] : []));
@@ -66,5 +66,21 @@ describe("what the terminal prints", () => {
     const t = skillList()[0];
     if (t?.kind !== "table") throw new Error("no table");
     expect(t.rows).toEqual(skills.map((s) => [s.group, s.items]));
+  });
+});
+
+describe("the hero's boot lines", () => {
+  test("whoami, then his role, the agents on the channel and where he is, from the data", () => {
+    const b = boot();
+    expect(b.command).toBe("whoami");
+    expect(b.rows.map(([k]) => k)).toEqual(["role", "agents", "based"]);
+    expect(b.rows[0]![1]).toBe("software engineer · DevX at the Midnight Foundation");
+    expect(b.rows[2]![1]).toBe(person.location);
+  });
+
+  test("counts the agents that speak for a project, not the host", () => {
+    const speakers = agents.filter((a) => a.id !== "norm").length;
+    expect(boot().rows[1]![1]).toBe(`${speakers} on the channel`);
+    expect(speakers).toBe(6);
   });
 });

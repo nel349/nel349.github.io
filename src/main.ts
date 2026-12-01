@@ -9,11 +9,11 @@ import { type Filter } from "./catalog";
 import { initial, reduce, type NavAction, type NavState } from "./chamber/nav";
 import type { Panel } from "./chamber/scene";
 import { agentFor } from "./data/agents";
-import { featured, findProject, shortName, KIND_LABEL } from "./data/profile";
+import { featured, findProject, shortName } from "./data/profile";
 import { el, must, prefersReducedMotion } from "./dom";
 import { parseRoute, projectHref, type Route } from "./route";
 import { createSlash } from "./slash";
-import { renderCase, renderExperience, renderFeatured, renderHero, renderIndex } from "./views";
+import { bootHero, renderCase, renderExperience, renderFeatured, renderHero, renderIndex } from "./views";
 
 const FEATURED = featured();
 const CYCLE_MS = 7000;
@@ -39,7 +39,9 @@ function move(action: NavAction): void {
   const p = FEATURED[showing.index]!;
   const label = must<HTMLAnchorElement>("#panel-label");
   label.href = projectHref(p.id);
-  label.replaceChildren(el("span", "panel-num", `${String(showing.index + 1).padStart(2, "0")} · ${KIND_LABEL[p.kind]}`), el("span", "panel-name", `${shortName(p)} →`));
+  const draw = el("span", "panel-num");
+  draw.append(el("span", "panel-ps", "›", { "aria-hidden": "true" }), document.createTextNode(` draw ${p.id}`));
+  label.replaceChildren(draw, el("span", "panel-name", `${shortName(p)} →`));
   ticks.forEach((t, i) => t.setAttribute("aria-current", String(i === showing.index)));
   if (panel) panel.show(p.id);
   else {
@@ -100,6 +102,7 @@ function pickFilter(f: Filter): void {
 
 async function main(): Promise<void> {
   renderHero();
+  void bootHero();
   renderFeatured();
   renderIndex(filter, pickFilter);
   renderExperience();

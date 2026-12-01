@@ -5,7 +5,8 @@
 import { applyFilter, filterOptions, type Filter } from "./catalog";
 import { agentFor, findAgent } from "./data/agents";
 import { KIND_LABEL, education, featured, intro, person, projects, proof, roles, shortName, skills, wins, type Link, type Project, type RunLog, type Shot } from "./data/profile";
-import { el, must, prefersReducedMotion } from "./dom";
+import { el, must, prefersReducedMotion, sleep } from "./dom";
+import { boot } from "./terminal";
 import { projectHref, sectionHref } from "./route";
 
 const num = (i: number): string => String(i + 1).padStart(2, "0");
@@ -97,10 +98,60 @@ function replay(logs: readonly HTMLElement[]): void {
 // ── hero ────────────────────────────────────────────────────────────────────
 
 export function renderHero(): void {
-  must("#hero-role").textContent = `Software engineer · ${person.headline.replace(/^Software engineer, /, "")}`;
-  must("#hero-line").textContent = intro;
+  const b = boot();
+  const cmd = el("p", "boot-cmd");
+  cmd.append(el("span", "boot-ps", "›", { "aria-hidden": "true" }), el("span", "boot-typed", ` ${b.command}`));
+  const rows = el("dl", "boot-rows");
+  for (const [k, v] of b.rows) {
+    const dd = el("dd", "", v);
+    if (k === "agents") dd.append(" · ", el("a", "boot-link", "talk to them ↓", { href: sectionHref("agents") }));
+    const row = el("div", "boot-row");
+    row.append(el("dt", "", k), dd);
+    rows.append(row);
+  }
+  must("#hero-boot").replaceChildren(cmd, rows);
+  // Read in full by screen readers; the visible copy below types out.
+  const line = must("#hero-line");
+  line.replaceChildren(el("span", "visually-hidden", intro), el("span", "hero-typed", intro, { "aria-hidden": "true" }), el("span", "caret", "", { "aria-hidden": "true" }), el("span", "hero-untyped", "", { "aria-hidden": "true" }));
   must("#hero-proof").replaceChildren(...proof.map((p) => el("li", "", p)));
   must("#hero-email").textContent = person.email;
+}
+
+/** The boot lines' pace: two characters every 16 ms, as in the agents terminal. */
+const TYPE_MS = 16;
+/** How long the caret blinks after the sentence before it stops. */
+const CARET_MS = 2400;
+
+/** Run whoami once as the page opens: the lines appear, then the sentence types out and the caret stops. */
+export async function bootHero(): Promise<void> {
+  const hero = must(".hero-text");
+  const caret = must(".hero-text .caret");
+  if (prefersReducedMotion()) return caret.remove();
+  const typed = must(".hero-typed");
+  const untyped = must(".hero-untyped");
+  const command = must(".boot-typed");
+  const rows = [...hero.querySelectorAll<HTMLElement>(".boot-row")];
+  const full = command.textContent ?? "";
+  hero.classList.add("booting");
+  command.textContent = "";
+  typed.textContent = "";
+  untyped.textContent = intro; // keeps the sentence's space, so nothing below it moves
+  for (let i = 0; i < full.length; i += 2) {
+    command.textContent = full.slice(0, i + 2);
+    await sleep(TYPE_MS * 2);
+  }
+  for (const r of rows) {
+    await sleep(140);
+    r.classList.add("shown");
+  }
+  for (let i = 0; i < intro.length; i += 2) {
+    typed.textContent = intro.slice(0, i + 2);
+    untyped.textContent = intro.slice(i + 2);
+    await sleep(TYPE_MS);
+  }
+  hero.classList.remove("booting");
+  await sleep(CARET_MS);
+  caret.remove();
 }
 
 // ── featured ────────────────────────────────────────────────────────────────
