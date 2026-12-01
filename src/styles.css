@@ -970,6 +970,17 @@ a.run-result {
 }
 
 /* the command bar */
+/* While it is open the page behind it stays put. */
+html.slash-locked {
+  overflow: hidden;
+}
+/* Its overflow-x would make it a scroll container and unstick the header. */
+html.slash-locked body {
+  overflow: visible;
+}
+.slash {
+  overscroll-behavior: contain;
+}
 .slash {
   width: min(720px, calc(100vw - 2 * var(--gutter)));
   max-width: none;

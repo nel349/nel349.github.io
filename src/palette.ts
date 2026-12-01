@@ -5,7 +5,7 @@
 import { parse } from "./commands";
 import { episodes, projectOf, type AgentId } from "./data/agents";
 import { featured, findProject, projects, shortName } from "./data/profile";
-import { FIGHTERS } from "./fight";
+import { FIGHTERS, pickFighters } from "./fight";
 import { caseStudyOf } from "./terminal";
 
 export interface Suggestion {
@@ -62,7 +62,8 @@ export function suggestions(text: string): Suggestion[] {
       if (c) out.push(c);
     }
   }
-  else if (cmd.kind !== "error" && cmd.kind !== "empty") out.push({ run: typed, about: "run it" });
+  // Only what would run: a fight's fighters are checked when it starts, so check them here too.
+  else if (cmd.kind !== "error" && cmd.kind !== "empty" && !(cmd.kind === "fight" && pickFighters(cmd.args).kind === "error")) out.push({ run: typed, about: "run it" });
   const q = squash(typed);
   // Commands that start with what was typed first, then ones that contain it anywhere.
   const starts = CATALOG.filter((c) => squash(c.run).startsWith(q));

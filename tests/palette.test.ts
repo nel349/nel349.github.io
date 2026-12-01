@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parse } from "../src/commands";
+import { pickFighters } from "../src/fight";
 import { addressee, destination, MAX_SUGGESTIONS, suggestions } from "../src/palette";
 
 describe("suggestions", () => {
@@ -28,6 +29,13 @@ describe("suggestions", () => {
     expect(suggestions("projects cats").some((s) => s.run === "projects cats")).toBe(false);
   });
 
+  test("a fight half typed is not offered, but the fight it is becoming is, first", () => {
+    const runs = suggestions("fight af").map((s) => s.run);
+    expect(runs).not.toContain("fight af");
+    expect(runs[0]).toBe("fight afl");
+    expect(suggestions("fight afl kuira")[0]!.run).toBe("fight afl kuira");
+  });
+
   test("commands that start with the text come before ones that only contain it", () => {
     const runs = suggestions("fi").map((s) => s.run);
     expect(runs.slice(0, 3)).toEqual(["fi", "fight", "fight kuira"]);
@@ -38,11 +46,15 @@ describe("suggestions", () => {
   });
 
   test("never more than the limit, never the same command twice, and every row runs", () => {
-    for (const text of ["", "a", "o", "open", "fight", "agents", "p", "zk", "@kuira what is it"]) {
+    for (const text of ["", "a", "o", "open", "fight", "fight af", "fight afl k", "agents", "p", "zk", "@kuira what is it"]) {
       const out = suggestions(text);
       expect(out.length).toBeLessThanOrEqual(MAX_SUGGESTIONS);
       expect(new Set(out.map((s) => s.run)).size).toBe(out.length);
-      for (const s of out) expect(["error", "empty"]).not.toContain(parse(s.run).kind);
+      for (const s of out) {
+        const cmd = parse(s.run);
+        expect(["error", "empty"]).not.toContain(cmd.kind);
+        if (cmd.kind === "fight") expect(pickFighters(cmd.args).kind).toBe("ok");
+      }
     }
   });
 });

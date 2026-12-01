@@ -10,6 +10,10 @@ import { addressee, destination, suggestions, type Suggestion } from "./palette"
 
 /** How long the mark keeps turning after the last key. */
 const SPIN_MS = 700;
+/** How much a phone's keyboard shrinks the screen, at the least. */
+const KEYBOARD_PX = 80;
+/** The longest to wait for the keyboard to go before scrolling anyway. */
+const KEYBOARD_WAIT_MS = 600;
 
 export function createSlash(agentsUi: AgentsUi): void {
   const dialog = must<HTMLDialogElement>("#slash");
@@ -47,12 +51,20 @@ export function createSlash(agentsUi: AgentsUi): void {
     }
   }
 
+  /** Scroll the list, and only the list, so the chosen row shows. scrollIntoView would move the page too. */
+  function keepInList(row: HTMLElement | undefined): void {
+    if (!row) return;
+    const top = row.offsetTop - list.offsetTop;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight;
+  }
+
   function choose(index: number): void {
     chosen = index;
     list.querySelectorAll<HTMLLIElement>("[role=option]").forEach((li, i) => li.setAttribute("aria-selected", String(i === chosen)));
     if (rows.length) {
       input.setAttribute("aria-activedescendant", `slash-${chosen}`);
-      list.children[chosen]?.scrollIntoView({ block: "nearest" });
+      keepInList(list.children[chosen] as HTMLElement | undefined);
     } else input.removeAttribute("aria-activedescendant");
   }
 
@@ -62,43 +74,93 @@ export function createSlash(agentsUi: AgentsUi): void {
       ...rows.map((r, i) => {
         const li = el("li", "slash-row", "", { id: `slash-${i}`, role: "option", "aria-selected": "false" });
         li.append(el("span", "slash-run", r.run), el("span", "slash-about", r.about));
-        li.addEventListener("pointermove", () => chosen !== i && choose(i));
+        // A mouse chooses by hovering; a finger chooses by tapping.
+        li.addEventListener("pointermove", (e) => e.pointerType === "mouse" && chosen !== i && choose(i));
         // Before the input loses focus, so the click lands on the row.
         li.addEventListener("mousedown", (e) => e.preventDefault());
-        li.addEventListener("click", () => go(r.run));
+        li.addEventListener("click", () => void go(r.run));
         return li;
       }),
     );
     choose(0);
   }
 
-  function go(line: string): void {
+  // Where the page was when the bar opened. Phones scroll the page to the
+  // focused input, so it is put back on close, unless a command moves it.
+  let keptY = 0;
+  let locked = false;
+
+  function lock(): void {
+    keptY = window.scrollY;
+    locked = true;
+    document.documentElement.classList.add("slash-locked");
+  }
+
+  function unlock(): void {
+    if (!locked) return;
+    locked = false;
+    document.documentElement.classList.remove("slash-locked");
+    if (window.scrollY !== keptY) window.scrollTo({ top: keptY, behavior: "instant" });
+  }
+
+  /**
+   * Resolves once a phone's keyboard has gone. Closing it resizes the page,
+   * which stops a scroll that is under way, so scrolling waits for it.
+   */
+  function keyboardGone(): Promise<void> {
+    const vv = window.visualViewport;
+    if (!vv || vv.height >= window.innerHeight - KEYBOARD_PX) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        vv.removeEventListener("resize", onResize);
+        resolve();
+      };
+      const onResize = (): void => {
+        if (vv.height >= window.innerHeight - KEYBOARD_PX) done();
+      };
+      const timer = setTimeout(done, KEYBOARD_WAIT_MS);
+      vv.addEventListener("resize", onResize);
+    });
+  }
+
+  async function go(line: string): Promise<void> {
+    input.blur();
     dialog.close();
+    unlock(); // first, so the command's own scrolling starts from where the visitor was
     const where = destination(line);
     if (where.kind === "go") {
+      await keyboardGone();
       location.hash = where.href;
       return;
     }
-    if (where.show) {
-      if (location.hash === "#agents") must("#agents").scrollIntoView({ behavior: still ? "instant" : "smooth" });
-      else location.hash = "#agents";
-    }
     agentsUi.exec(line);
+    if (!where.show) return;
+    await keyboardGone();
+    // Off a case study, the home page comes back first, at the agents.
+    if (!must<HTMLElement>("#case").hidden) {
+      const routed = new Promise((r) => window.addEventListener("hashchange", r, { once: true }));
+      location.hash = "#agents";
+      await routed;
+    }
+    // The terminal's prompt at the bottom of the screen, so the answer shows above it.
+    requestAnimationFrame(() => must("#console").scrollIntoView({ block: "end", behavior: still ? "instant" : "smooth" }));
   }
 
   function open(): void {
     if (dialog.open) return;
     input.value = "";
     render();
+    lock();
     dialog.showModal();
-    input.focus();
+    input.focus({ preventScroll: true });
     address();
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const row = rows[chosen];
-    if (row) go(row.run);
+    if (row) void go(row.run);
   });
   input.addEventListener("input", () => {
     render();
@@ -114,6 +176,8 @@ export function createSlash(agentsUi: AgentsUi): void {
       choose((chosen - 1 + rows.length) % rows.length);
     }
   });
+  // Esc, Ctrl/Cmd+K and the backdrop close it without running anything.
+  dialog.addEventListener("close", unlock);
   // A click outside the panel, on the backdrop, closes it.
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
